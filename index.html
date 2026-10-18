@@ -1,0 +1,504 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Weber คำนวณวัสดุ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: site-estimator sheet — category rail on top, inputs left, dark "result slip" right, BOQ list below */
+:root{
+  --bg:#ECEEED; --surface:#FFFFFF; --sunken:#F5F6F5; --ink:#1B1E1D; --muted:#5B6360; --line:#D3D8D6;
+  --accent:#F4B400; --accent-soft:#FFF3C7; --accent-ink:#1B1E1D;
+  --slip:#1D2120; --slip-fg:#F3F4F2; --slip-muted:#A3ABA7; --slip-line:#363C3A;
+  --danger:#B3261E;
+  --f-display:"Bai Jamjuree","IBM Plex Sans Thai",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121514; --surface:#1B1F1E; --sunken:#161918; --ink:#E9ECEA; --muted:#98A19D; --line:#2F3533;
+  --accent:#F6C233; --accent-soft:#3A3115; --accent-ink:#141615;
+  --slip:#262B29; --slip-fg:#F1F3F1; --slip-muted:#A3ABA7; --slip-line:#3B4240; --danger:#F2867E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121514; --surface:#1B1F1E; --sunken:#161918; --ink:#E9ECEA; --muted:#98A19D; --line:#2F3533;
+  --accent:#F6C233; --accent-soft:#3A3115; --accent-ink:#141615;
+  --slip:#262B29; --slip-fg:#F1F3F1; --slip-muted:#A3ABA7; --slip-line:#3B4240; --danger:#F2867E; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:18px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;gap:8px;align-items:center}
+.eyebrow::before{content:"";width:18px;height:6px;background:var(--accent);border-radius:2px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(26px,4vw,34px);line-height:1.15;margin:4px 0 0;text-wrap:balance}
+.sub{color:var(--muted);margin:2px 0 0;font-size:14px}
+
+.waste{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px}
+.waste label{font-weight:600;font-size:14px;margin-right:2px}
+.chip{border:1px solid var(--line);background:var(--sunken);border-radius:999px;padding:3px 11px;font-size:14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.pct{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--sunken);overflow:hidden}
+.pct input{width:58px;border:0;background:transparent;padding:4px 6px;text-align:right}
+.pct span{padding:0 8px 0 2px;color:var(--muted)}
+.waste .sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.line.tot{border-bottom:0}.line.tot strong{color:var(--accent);font-size:17px}
+.line.minor{font-size:12.5px;padding:5px 0}
+tfoot td{border-bottom:0;font-weight:600}
+.tiers{display:flex;flex-wrap:wrap;gap:6px}
+.tier{border:1px solid var(--slip-line);background:transparent;color:inherit;border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;text-align:left}
+.tier[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px}
+.tab{border:0;background:transparent;border-radius:8px;padding:10px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.25}
+.tab b{font-family:var(--f-display);font-size:16px;font-weight:600}
+.tab small{font-size:12px;color:var(--muted)}
+.tab:hover{background:var(--sunken)}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.tab[aria-selected="true"] small{color:var(--accent)}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:16px;min-width:0}
+.field{display:grid;gap:5px;min-width:0}
+.field>label,.lbl{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.01em}
+select,.in{width:100%;border:1px solid var(--line);background:var(--sunken);border-radius:8px;padding:9px 10px}
+select{cursor:pointer}
+.unitbox{display:flex;align-items:stretch;border:1px solid var(--line);background:var(--sunken);border-radius:8px;overflow:hidden}
+.unitbox input{flex:1;min-width:0;border:0;background:transparent;padding:9px 10px;font-variant-numeric:tabular-nums}
+.unitbox span{display:flex;align-items:center;padding:0 10px;color:var(--muted);font-size:13px;border-left:1px solid var(--line);white-space:nowrap}
+.unitbox:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.unitbox input:focus-visible{outline:none}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.info{background:var(--sunken);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:14px;display:grid;gap:4px}
+.info .k{color:var(--muted);font-size:12px}
+.info .use{font-weight:500}
+.helper{font-size:12.5px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--sunken);flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:6px 12px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.sizecalc{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+.sizecalc i{font-style:normal;color:var(--muted)}
+
+.slip{background:var(--slip);color:var(--slip-fg);border-radius:14px;padding:20px;display:grid;gap:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);min-width:0}
+.slip .k{font-size:12px;color:var(--slip-muted);letter-spacing:.06em;text-transform:uppercase;font-family:var(--f-mono)}
+.slip h2{font-family:var(--f-display);font-size:18px;font-weight:600;margin:0;line-height:1.3}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big .n{font-family:var(--f-display);font-weight:700;font-size:56px;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.big .u{font-size:17px}
+.lines{display:grid;gap:0;border-top:1px solid var(--slip-line)}
+.line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--slip-line);font-size:14px}
+.line span:first-child{color:var(--slip-muted)}
+.line strong{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.packs{display:grid;gap:6px}
+.pack{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--slip-line);border-radius:9px;padding:8px 10px;background:transparent;color:inherit;cursor:pointer;text-align:left}
+.pack[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.pack b{font-variant-numeric:tabular-nums;font-size:16px}
+.pack small{color:var(--slip-muted)}
+.btn{border:0;border-radius:9px;padding:11px 14px;font-weight:600;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:12.5px;color:var(--slip-muted);line-height:1.5}
+.warn{color:var(--danger);font-size:13px}
+
+.list{display:grid;gap:12px}
+.list-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.list-head h2{font-family:var(--f-display);font-size:20px;margin:0}
+.list-head .acts{display:flex;gap:8px;flex-wrap:wrap}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:780px}
+th{font-size:12px;text-align:left;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+td .d{color:var(--muted);font-size:12.5px}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--ink);white-space:nowrap}
+.x{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:2px 6px;border-radius:6px}
+.x:hover{color:var(--danger);background:var(--sunken)}
+.empty{color:var(--muted);font-size:14px;padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+.toast{font-size:13px;color:var(--muted)}
+footer{font-size:12.5px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.big .n{transition:color .2s}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Weber 2026 · ประมาณการวัสดุ</div>
+      <h1>คำนวณอัตราการใช้สินค้า</h1>
+      <p class="sub">อ้างอิงปริมาณการใช้จากแคตตาล็อก Weber 2026 ทุกรายการระบุหน้าที่มา</p>
+    </div>
+    <div class="waste" role="group" aria-label="เปอร์เซ็นต์เผื่อและส่วนลด">
+      <label for="wasteIn">เผื่อ</label>
+      <div id="wasteChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <div class="pct"><input id="wasteIn" type="number" min="0" max="100" step="0.5" value="5" inputmode="decimal"><span>%</span></div>
+      <span class="sep" aria-hidden="true"></span>
+      <label for="discIn">ส่วนลด</label>
+      <div class="pct"><input id="discIn" type="number" min="0" max="100" step="0.5" value="0" inputmode="decimal"><span>%</span></div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+
+  <section class="grid">
+    <div class="card" id="form"></div>
+    <aside class="slip" id="slip" aria-live="polite"></aside>
+  </section>
+
+  <section class="card list">
+    <div class="list-head">
+      <h2>รายการวัสดุ</h2>
+      <div class="acts">
+        <span class="toast" id="toast"></span>
+        <button class="btn ghost" id="copyBtn">คัดลอกเป็นข้อความ</button>
+        <button class="btn ghost" id="clearBtn">ล้างรายการ</button>
+      </div>
+    </div>
+    <div id="listBody"></div>
+    <textarea id="copyArea" class="in" rows="6" hidden readonly></textarea>
+  </section>
+
+  <footer>ราคาทุน = ราคาผู้แทนจำหน่าย ไม่รวม VAT จากใบราคา Weber 07/2026 (สินค้าขายยกกล่องคิดเป็นราคาต่อหน่วย) · ตัวเลขเป็นค่าประมาณจากเงื่อนไขในแคตตาล็อก การใช้งานจริงขึ้นกับสภาพพื้นผิว เครื่องมือ และฝีมือช่าง ควรตรวจสอบกับเอกสารข้อมูลผลิตภัณฑ์ล่าสุดก่อนเสนอราคา</footer>
+</div>
+
+<script>
+// ---------- Product data (Catalog Weber 2026) ----------
+// mode: area (rate/ตร.ม.), mm (rate/ตร.ม./มม.), coat (rate/ตร.ม./ชั้น), grout, length (rate/ม.), sealant, volume (กก./ลบ.ม.), cement (กก./ปูน 1 ถุง 50 กก.), liters
+const CATS=[
+ {id:'adh',name:'ปูนกาว',en:'กาวซีเมนต์ / กาวเหลว'},
+ {id:'grout',name:'ยาแนว',en:'กาวยาแนว / อีพ็อกซี่'},
+ {id:'wp',name:'กันซึม',en:'ซีเมนต์ / เรซิ่น / เทป'},
+ {id:'chem',name:'เคมีภัณฑ์',en:'ฉาบ พื้น คอนกรีต ซีล'}
+];
+const bag=(...s)=>s.map(x=>({s:x,l:`ถุง ${x} กก.`}));
+const tank=(...s)=>s.map(x=>({s:x,l:`ถัง ${x} กก.`}));
+const P=[
+ // 1. ปูนกาว
+ {id:'tsafe',cat:'adh',g:'กาวซีเมนต์ชนิดมาตรฐาน',name:'เวเบอร์ไทล์ เซฟ',use:'กระเบื้องเซรามิค ดินเผา',mode:'area',u:'กก.',rate:[20/7,20/4],packs:bag(20),src:'4–7 ตร.ม./ถุง 20 กก. (หนา 5 มม.)',pg:20},
+ {id:'tvis',cat:'adh',g:'กาวซีเมนต์ชนิดมาตรฐาน',name:'เวเบอร์ไทล์ วิส',use:'งานโครงการ กระเบื้องเซรามิค ดินเผา',mode:'area',u:'กก.',rate:[20/7,20/4],packs:bag(20,25),src:'4–7 ตร.ม./ถุง 20 กก., 5–9 ตร.ม./ถุง 25 กก.',pg:21},
+ {id:'tcem',cat:'adh',g:'กาวซีเมนต์ชนิดมาตรฐาน',name:'เวเบอร์ไทล์ เซ็ม',use:'เซรามิค ดินเผา แกรนิตโต้',mode:'area',u:'กก.',rate:[20/7,20/4],packs:bag(20,25),src:'4–7 ตร.ม./ถุง 20 กก., 5–9 ตร.ม./ถุง 25 กก.',pg:22},
+ {id:'tfix',cat:'adh',g:'กาวซีเมนต์ชนิดมาตรฐาน',name:'เวเบอร์ไทล์ ฟิกซ์',use:'เซรามิค แกรนิตโต้ หินอ่อน หินแกรนิต',mode:'area',u:'กก.',rate:[20/7,20/4],packs:bag(20,25),src:'4–7 ตร.ม./ถุง 20 กก., 5–9 ตร.ม./ถุง 25 กก.',pg:23},
+ {id:'tfixp',cat:'adh',g:'กาวซีเมนต์ชนิดมาตรฐาน',name:'เวเบอร์ไทล์ ฟิกซ์ พรีเมี่ยม',use:'กระเบื้อง/หิน ถึง 60×120 ซม.',mode:'area',u:'กก.',rate:[5,5],packs:bag(20),src:'4 ตร.ม./ถุง 20 กก.',pg:24},
+ {id:'tmax',cat:'adh',g:'กาวซีเมนต์ชนิดมาตรฐาน',name:'เวเบอร์ไทล์ แม็กซ์+',use:'แกรนิตโต้ พอร์ซเลน หินขนาดใหญ่',mode:'area',u:'กก.',rate:[4,4],packs:bag(20),src:'5 ตร.ม./ถุง 20 กก.',pg:25},
+ {id:'sfix',cat:'adh',g:'กาวซีเมนต์ชนิดมาตรฐาน',name:'เวเบอร์สโตน ฟิกซ์ (สีขาว)',use:'หินอ่อน หินแกรนิต หินเทียม ถึง 60×60 ซม.',mode:'area',u:'กก.',rate:[20/7,20/4],packs:bag(20),src:'4–7 ตร.ม./ถุง 20 กก.',pg:26},
+ {id:'tgres',cat:'adh',g:'กาวซีเมนต์ชนิดคุณภาพสูง',name:'เวเบอร์ไทล์ เกรส',use:'กระเบื้องแผ่นใหญ่ถึง 1×3 ม. สระว่ายน้ำ',mode:'area',u:'กก.',rate:[20/7,20/4],packs:bag(20),src:'4–7 ตร.ม./ถุง 20 กก.',pg:27},
+ {id:'t2in1',cat:'adh',g:'กาวซีเมนต์ชนิดคุณภาพสูง',name:'เวเบอร์ไทล์ 2-อิน-1',use:'ปูกระเบื้องพร้อมกันซึม',mode:'area',u:'กก.',rate:[20/7,5],packs:bag(20,5),src:'4–7 ตร.ม./ถุง 20 กก., 1 ตร.ม./ถุง 5 กก.',pg:28},
+ {id:'tflex',cat:'adh',g:'กาวซีเมนต์ชนิดคุณภาพสูง',name:'เวเบอร์ไทล์ เฟล็กซ์',use:'ชนิดยืดหยุ่น อาคารสูง ปูทับกระเบื้องเดิม',mode:'area',u:'กก.',rate:[20/7,20/4],packs:bag(20),src:'4–7 ตร.ม./ถุง 20 กก.',pg:29},
+ {id:'tnost',cat:'adh',g:'กาวซีเมนต์ชนิดคุณภาพสูง',name:'เวเบอร์ไทล์ โน สเตน',use:'ป้องกันคราบขาว พื้นที่ความชื้นสูง',mode:'area',u:'กก.',rate:[20/7,20/4],packs:bag(20),src:'4–7 ตร.ม./ถุง 20 กก.',pg:30},
+ {id:'fixpro',cat:'adh',g:'กาวเหลวพร้อมใช้',name:'เวเบอร์ฟิกซ์ โปร',use:'กระเบื้องเล็ก–กลาง โมเสค ผนังภายใน',mode:'area',u:'กก.',rate:[1,1],packs:tank(15,3),src:'3 ตร.ม./ถัง 3 กก., 15 ตร.ม./ถัง 15 กก.',pg:31},
+ {id:'fixplus',cat:'adh',g:'กาวเหลวพร้อมใช้',name:'เวเบอร์ฟิกซ์ พลัส',use:'โมเสค ผนังห้องน้ำ ปูบนไม้อัดซีเมนต์',mode:'area',u:'กก.',rate:[1,1],packs:tank(15,3,1),src:'1 ตร.ม./ถัง 1 กก., 15 ตร.ม./ถัง 15 กก.',pg:32},
+
+ // 2. ยาแนว
+ {id:'cclassic',cat:'grout',g:'กาวยาแนวซีเมนต์',name:'เวเบอร์คัลเลอร์ คลาสสิค',use:'ร่อง 1–6 มม.',mode:'grout',u:'กก.',rate:[0.2,0.2],packs:bag(1),src:'5 ตร.ม./ถุง 1 กก.',pg:33,jw:3},
+ {id:'cpower',cat:'grout',g:'กาวยาแนวซีเมนต์',name:'เวเบอร์คัลเลอร์ พาวเวอร์',use:'ร่อง 1–6 มม. ป้องกันราดำ',mode:'grout',u:'กก.',rate:[0.2,0.2],packs:bag(1),src:'5 ตร.ม./ถุง 1 กก.',pg:34,jw:3},
+ {id:'cslim',cat:'grout',g:'กาวยาแนวซีเมนต์',name:'เวเบอร์คัลเลอร์ สลิม',use:'กระเบื้องปูชิด ร่อง 0.2–3 มม.',mode:'grout',u:'กก.',rate:[1/19,1/19],packs:bag(1),src:'19 ตร.ม./ถุง 1 กก.',pg:35,jw:1},
+ {id:'cnost',cat:'grout',g:'กาวยาแนวซีเมนต์',name:'เวเบอร์คัลเลอร์ โน สเตน',use:'ป้องกันคราบขาว ร่อง 0.2–6 มม.',mode:'grout',u:'กก.',rate:[1/19,1/19],packs:bag(1),src:'19 ตร.ม./ถุง 1 กก. ที่ร่อง 1 มม.',pg:36,jw:1},
+ {id:'cplus',cat:'grout',g:'กาวยาแนวซีเมนต์',name:'เวเบอร์คัลเลอร์ พลัส',use:'ร่องกว้าง 5–20 มม. บล็อกแก้ว',mode:'grout',u:'กก.',rate:[1,1],packs:bag(1),src:'1 ตร.ม./ถุง 1 กก.',pg:37,jw:8},
+ {id:'cout',cat:'grout',g:'กาวยาแนวซีเมนต์',name:'เวเบอร์คัลเลอร์ เอาท์ ไซด์',use:'ภายนอก ยืดหยุ่นสูง ร่อง 3–12 มม.',mode:'grout',u:'กก.',rate:[1,1],packs:bag(1),src:'1 ตร.ม./ถุง 1 กก.',pg:38,jw:5},
+ {id:'cmosaic',cat:'grout',g:'กาวยาแนวซีเมนต์',name:'เวเบอร์คัลเลอร์ โมเสค (ปู + ยาแนว)',use:'กาวปูและยาแนวโมเสคในตัว',mode:'area',u:'กก.',rate:[3,3],packs:bag(3),src:'1 ตร.ม./ถุง 3 กก. ทั้งปูและยาแนว',pg:39},
+ {id:'chr',cat:'grout',g:'ยาแนวพิเศษ / อีพ็อกซี่',name:'เวเบอร์คัลเลอร์ เอช อาร์',use:'สระว่ายน้ำ สปา ซาวน่า',mode:'grout',u:'กก.',rate:[3.7/4,3.7/4],packs:tank(18.5,3.7),src:'4 ตร.ม./ถัง 3.7 กก., 20 ตร.ม./ถัง 18.5 กก.',pg:40,jw:3},
+ {id:'epoxg',cat:'grout',g:'ยาแนวพิเศษ / อีพ็อกซี่',name:'เวเบอร์อีพ๊อก อีซี่ (ยาแนว)',use:'อีพ็อกซี่ ทนสารเคมี โรงงาน ครัว',mode:'grout',u:'กก.',rate:[5/8,5/8],packs:tank(5),src:'ยาแนวได้ 8 ตร.ม./ถัง 5 กก.',pg:41,jw:3},
+ {id:'epoxm',cat:'grout',g:'ยาแนวพิเศษ / อีพ็อกซี่',name:'เวเบอร์อีพ๊อก อีซี่ (ปู + ยาแนวโมเสคสระ)',use:'ทั้งปูและยาแนวโมเสคในสระว่ายน้ำ',mode:'area',u:'กก.',rate:[5/1.5,5/1.5],packs:tank(5),src:'1.5 ตร.ม./ถัง 5 กก.',pg:41},
+ {id:'shine',cat:'grout',g:'ยาแนวพิเศษ / อีพ็อกซี่',name:'เวเบอร์ไชน์ อาร์เมอร์',use:'อีพ็อกซี่ผสมผลึกแวววาว ร่อง 2–14 มม.',mode:'grout',u:'กก.',rate:[0.125,1],packs:tank(1),src:'1 ตร.ม. (โมเสค 2×2 ซม.) / 8 ตร.ม. (กระเบื้อง 30×60 ซม.) ต่อถัง 1 กก. ร่อง 2 มม.',pg:43,jw:2,presets:[{l:'กระเบื้อง 30×60',r:0.125},{l:'โมเสค 2×2',r:1}]},
+ {id:'night',cat:'grout',g:'ยาแนวพิเศษ / อีพ็อกซี่',name:'เวเบอร์ไนท์ อาร์เมอร์',use:'อีพ็อกซี่เรืองแสงในที่มืด ร่อง 2–14 มม.',mode:'grout',u:'กก.',rate:[0.125,1],packs:tank(1),src:'1 ตร.ม. (โมเสค 2×2 ซม.) / 8 ตร.ม. (กระเบื้อง 30×60 ซม.) ต่อถัง 1 กก. ร่อง 2 มม.',pg:44,jw:2,presets:[{l:'กระเบื้อง 30×60',r:0.125},{l:'โมเสค 2×2',r:1}]},
+
+ // 3. กันซึม
+ {id:'drytec',cat:'wp',g:'กันซึมซีเมนต์เบส',name:'เวเบอร์ดราย เท็ค',use:'ฉาบ/ทากันซึม ใต้ดิน สระว่ายน้ำ',mode:'area',u:'กก.',rate:[3.85,4],packs:bag(20,5),src:'1.3 ตร.ม./ถุง 5 กก., 5 ตร.ม./ถุง 20 กก.',pg:52},
+ {id:'dry2k',cat:'wp',g:'กันซึมซีเมนต์เบส',name:'เวเบอร์ดราย ทูเค เฟล็กซ์',use:'กันซึมสองส่วนผสม',mode:'area',u:'กก.',rate:[2,4],packs:[{s:25,l:'ชุด 25 กก. (A5+B20)'}],src:'2–4 กก./ตร.ม.',pg:53},
+ {id:'drytop',cat:'wp',g:'กันซึมซีเมนต์เบส',name:'เวเบอร์ดราย ท๊อป',use:'ยืดหยุ่น สองส่วนผสม',mode:'area',u:'กก.',rate:[2,2],packs:tank(23,4.5),src:'2.25 ตร.ม./ถัง 4.5 กก., 11.5 ตร.ม./ถัง 23 กก.',pg:54},
+ {id:'dry1k',cat:'wp',g:'กันซึมซีเมนต์เบส',name:'เวเบอร์ดราย วันเค เฟล็กซ์ชิลด์',use:'ยืดหยุ่นสูง ส่วนผสมเดียว',mode:'area',u:'กก.',rate:[1.5,2],packs:[{s:20,l:'ถุง 20 กก.'},{s:4,l:'ถัง 4 กก.'},{s:1,l:'ถัง 1 กก.'}],src:'10–13.3 ตร.ม./ถุง 20 กก. (0.5–0.7 ตร.ม./ถัง 1 กก.)',pg:55},
+ {id:'drycry',cat:'wp',g:'กันซึมซีเมนต์เบส',name:'เวเบอร์ดราย คริสตัลไลซ์ ไฮบริด',use:'กันซึมผลึก ห้องน้ำ ดาดฟ้า ใต้ดิน',mode:'area',u:'กก.',rate:[2,2],packs:[{s:20,l:'ถุง 20 กก.'},{s:5,l:'ถัง 5 กก.'}],src:'2.5 ตร.ม./ถัง 5 กก., 10 ตร.ม./ถุง 20 กก.',pg:56},
+ {id:'sunblock',cat:'wp',g:'กันซึมเรซิ่นเบส',name:'เวเบอร์ดราย ซัน บล็อค',use:'อะคริลิคกันซึม สะท้อนความร้อน',mode:'area',u:'กก.',rate:[0.5,1],packs:tank(20,4,1),src:'1–2 ตร.ม./1 กก., 10–20 ตร.ม./ถัง 20 กก.',pg:57},
+ {id:'sealwp',cat:'wp',g:'กันซึมเรซิ่นเบส',name:'เวเบอร์ดราย ซีล (กันรั่วซึม)',use:'อะคริลิคยืดหยุ่นสูง ดาดฟ้า หลังคา',mode:'area',u:'กก.',rate:[1.5,2],packs:tank(20,4,1),src:'กันรั่วซึม 1.5–2 กก./ตร.ม.',pg:58},
+ {id:'sealtile',cat:'wp',g:'กันซึมเรซิ่นเบส',name:'เวเบอร์ดราย ซีล (ปูกระเบื้องทับ)',use:'กันซึมใต้กระเบื้อง',mode:'area',u:'กก.',rate:[1,1],packs:tank(20,4,1),src:'กันซึมโดยปูกระเบื้องทับ 1.0 กก./ตร.ม.',pg:58},
+ {id:'sealheat',cat:'wp',g:'กันซึมเรซิ่นเบส',name:'เวเบอร์ดราย ซีล (สีสะท้อนความร้อน)',use:'ทารอบเดียว สะท้อนความร้อน',mode:'area',u:'กก.',rate:[0.4,0.5],packs:tank(20,4,1),src:'400–500 กรัม/ตร.ม.',pg:58},
+ {id:'pud',cat:'wp',g:'กันซึมเรซิ่นเบส',name:'เวเบอร์ดราย พียูดี',use:'โพลียูรีเทน-อะคริลิค ดาดฟ้า',mode:'area',u:'กก.',rate:[1.5,2],packs:tank(20),src:'1.5–2.0 กก./ตร.ม.',pg:59},
+ {id:'primep',cat:'wp',g:'กันซึมเรซิ่นเบส',name:'เวเบอร์พริม อีพี ทูเค',use:'รองพื้นอีพ็อกซี่ก่อนทำกันซึม',mode:'area',u:'กก.',rate:[0.1,0.2],packs:[{s:20,l:'ชุด 20 กก. (A15+B5)'}],src:'100–200 กรัม/ตร.ม. (ทา 1–2 ชั้น)',pg:60},
+ {id:'purseal',cat:'wp',g:'กันซึมเรซิ่นเบส',name:'เวเบอร์ดราย พียูอาร์ ซีล',use:'โพลียูรีเทน Aliphatic',mode:'area',u:'กก.',rate:[1.5,2],packs:[{s:25,l:'ชุด 25 กก.'}],src:'1.5–2.0 กก./ตร.ม. (ทา 2–3 ชั้น)',pg:61},
+ {id:'purcoat',cat:'wp',g:'กันซึมเรซิ่นเบส',name:'เวเบอร์ดราย พียูอาร์ โค้ท',use:'เคลือบปกป้องผิวโพลียูรีเทน',mode:'area',u:'กก.',rate:[0.15,0.2],packs:tank(20,10),src:'150–200 กรัม/ตร.ม. (ทา 1–2 ชั้น)',pg:62},
+ {id:'purtraf',cat:'wp',g:'กันซึมเรซิ่นเบส',name:'เวเบอร์ดราย พียูอาร์ โค้ท แทรฟฟิค',use:'เคลือบผิวรับการสัญจร',mode:'area',u:'กก.',rate:[0.4,0.6],packs:tank(20,5),src:'400–600 กรัม/ตร.ม. (ทา 2 ชั้น)',pg:63},
+ {id:'bitu',cat:'wp',g:'บิทูเมน / น้ำยาผสม',name:'เวเบอร์ดราย บิทูเมน โค้ท',use:'กันซึมบิทูเมน',mode:'coat',u:'กก.',rate:[0.6,0.75],packs:tank(18),src:'0.60–0.75 กก./ตร.ม. ต่อการทา 1 รอบ',pg:64,coats:2},
+ {id:'admort',cat:'wp',g:'บิทูเมน / น้ำยาผสม',name:'เวเบอร์แอด มอร์ตาร์ พลัส',use:'น้ำยาผสมคอนกรีต/มอร์ตาร์กันซึม',mode:'cement',u:'กก.',rate:[1,1],packs:[{s:20,l:'ถัง 20 กก.'},{s:5,l:'แกลลอน 5 กก.'}],src:'1 กก. ต่อปูน 1 ถุง (50 กก.)',pg:65},
+ {id:'be14',cat:'wp',g:'เทปและตาข่ายเสริมแรง',name:'เวเบอร์เทป บีอี 14',use:'เทปกันซึมรอยต่อพื้น-ผนัง',mode:'length',u:'ม.',rate:[1,1],packs:[{s:10,l:'ม้วน 10 ม. (กว้าง 12 ซม.)'}],src:'ตามความยาวรอยต่อ',pg:66},
+ {id:'mesh100',cat:'wp',g:'เทปและตาข่ายเสริมแรง',name:'เวเบอร์เทป ไฟเบอร์เมช 100',use:'ตาข่ายใยแก้วเสริมแรงชั้นกันซึม',mode:'area',u:'ตร.ม.',rate:[1,1],packs:[{s:100,l:'ม้วน 1×100 ม.'}],src:'100 ตร.ม./ม้วน',pg:67},
+ {id:'fleece',cat:'wp',g:'เทปและตาข่ายเสริมแรง',name:'เวเบอร์ดราย ฟลีท พีอี60',use:'ผ้าฟลีทเสริมแรงกับพียูดี',mode:'area',u:'ตร.ม.',rate:[1,1],packs:[{s:50,l:'ม้วน 1×50 ม.'}],src:'ม้วนกว้าง 1 ม. ยาว 50 ม.',pg:68},
+ {id:'sealtape',cat:'wp',g:'เทปและตาข่ายเสริมแรง',name:'เวเบอร์ซีล เทป',use:'เทปกันน้ำมีกาวในตัว',mode:'length',u:'ม.',rate:[1,1],packs:[{s:3,l:'ม้วน 3 ม. (กว้าง 50/100/300 มม.)'}],src:'ม้วนละ 3 ม.',pg:69},
+ {id:'mesh5',cat:'wp',g:'เทปและตาข่ายเสริมแรง',name:'เวเบอร์เทป ไฟเบอร์เมช 5',use:'เสริมแรงรอยร้าว รอยต่อ',mode:'length',u:'ม.',rate:[1,1],packs:[{s:20,l:'ม้วน 5 ซม. × 20 ม.'}],src:'ตามความยาวรอยต่อ',pg:70},
+
+ // 4. เคมีภัณฑ์
+ {id:'base',cat:'chem',g:'ปูนฉาบและสกิมโค้ท',name:'เวเบอร์เบส ปูนฉาบปรับระนาบ',use:'ฉาบปรับระนาบผนัง',mode:'mm',u:'กก.',rate:[1,1],packs:bag(25),src:'2 กก./ตร.ม. ที่ 2 มม., 10 กก./ตร.ม. ที่ 10 มม.',pg:74,thk:5},
+ {id:'baseul',cat:'chem',g:'ปูนฉาบและสกิมโค้ท',name:'เวเบอร์เบส อัลตร้า เลเวลลิ่ง',use:'ปูนฉาบปรับระดับผสมโพลิเมอร์',mode:'mm',u:'กก.',rate:[1.7,2.1],packs:bag(25),src:'1.7–2.1 กก./ตร.ม./มม.',pg:75,thk:5},
+ {id:'skim',cat:'chem',g:'ปูนฉาบและสกิมโค้ท',name:'เวเบอร์เบส สกิม โค้ท',use:'ฉาบบางตกแต่งผิว',mode:'area',u:'กก.',rate:[20/15,20/15],packs:bag(20),src:'15 ตร.ม./ถุง 20 กก.',pg:76},
+ {id:'skimab',cat:'chem',g:'ปูนฉาบและสกิมโค้ท',name:'เวเบอร์เบส สกิม อัลตร้า บอนด์',use:'สกิมอะคริลิคพร้อมใช้',mode:'mm',u:'กก.',rate:[0.5,1.5],packs:tank(20,4),src:'0.5–1.5 กก./ตร.ม. ที่หนา 1 มม.',pg:78,thk:1},
+ {id:'coatx',cat:'chem',g:'ปูนฉาบและสกิมโค้ท',name:'เวเบอร์เบส โค้ท เอ็กซ์',use:'ปูนฉาบหนาชนิดพิเศษ',mode:'mm',u:'กก.',rate:[1.4,1.4],packs:bag(25),src:'1.4 กก./ตร.ม. ที่หนา 1 มม.',pg:79,thk:4},
+ {id:'joint',cat:'chem',g:'ปูนฉาบและสกิมโค้ท',name:'เวเบอร์เบส อัลตร้า จ๊อยท์',use:'ฉาบรอยต่อแผ่น 2–10 มม.',mode:'length',u:'กก.',rate:[0.2,0.2],packs:tank(4),src:'0.2 กก./ม. (ฉาบกว้าง 10 ซม.)',pg:80},
+ {id:'fl1145',cat:'chem',g:'งานพื้น',name:'เวเบอร์ฟลอร์ 1145',use:'ปรับระดับพื้น 4–10 มม.',mode:'mm',u:'กก.',rate:[1.7,1.7],packs:bag(25),src:'1.7 กก./ตร.ม./มม.',pg:81,thk:5},
+ {id:'flslope',cat:'chem',g:'งานพื้น',name:'เวเบอร์ฟลอร์ ปูนปรับสโลป',use:'ปรับระดับ/ความลาดเอียงพื้น',mode:'mm',u:'กก.',rate:[1.7,1.7],packs:bag(25),src:'1.7 กก./ตร.ม./มม.',pg:82,thk:15},
+ {id:'flhard',cat:'chem',g:'งานพื้น',name:'เวเบอร์ฟลอร์ ดราย ฮาร์ดเดนเนอร์',use:'โรยผิวคอนกรีตสด (2 รอบ 3+2 กก.)',mode:'area',u:'กก.',rate:[5,5],packs:bag(25),src:'รอบแรก 3 กก./ตร.ม. + รอบสอง 2 กก./ตร.ม.',pg:84},
+ {id:'flhd',cat:'chem',g:'งานพื้น',name:'เวเบอร์ฟลอร์ เอชดี',use:'พื้นปรับระดับงานหนัก',mode:'mm',u:'กก.',rate:[1.7,1.7],packs:bag(25),src:'1.7 กก./ตร.ม./มม.',pg:85,thk:5},
+ {id:'setlw',cat:'chem',g:'งานก่อ / คอนกรีต',name:'เวเบอร์เซ็ท ก่อมวลเบา',use:'ก่ออิฐมวลเบา (คิดพื้นที่ผนัง)',mode:'area',u:'กก.',rate:[25/18,25/15],packs:bag(40,25),src:'15–18 ตร.ม./ถุง 25 กก., 25–30 ตร.ม./ถุง 40 กก.',pg:86},
+ {id:'rep',cat:'chem',g:'งานก่อ / คอนกรีต',name:'เวเบอร์เรพ',use:'ปูนซ่อมแซมทั่วไป ไม่หดตัว',mode:'mm',u:'กก.',rate:[1.6,1.6],packs:tank(5),src:'16 กก./ตร.ม. ที่หนา 1 ซม.',pg:88,thk:10},
+ {id:'nsgplus',cat:'chem',g:'งานก่อ / คอนกรีต',name:'เวเบอร์เทค นอนชริ้งเกร้าท์ พลัส',use:'เกร้าท์ไม่หดตัว ฐานเครื่องจักร',mode:'volume',u:'กก.',rate:[1750,1750],packs:bag(25),src:'70 ถุง × 25 กก. ต่อ 1 ลบ.ม.',pg:89},
+ {id:'nsggp',cat:'chem',g:'งานก่อ / คอนกรีต',name:'เวเบอร์เทค นอนชริ้งเกร้าท์ จีพี',use:'เกร้าท์ไม่หดตัวทั่วไป',mode:'volume',u:'กก.',rate:[1675,1675],packs:bag(25),src:'1,675 กก. (67 ถุง) ต่อ 1 ลบ.ม.',pg:91},
+ {id:'angk',cat:'chem',g:'งานก่อ / คอนกรีต',name:'เวเบอร์แองค์ อีพ๊อกซี่เสียบเหล็ก',use:'กาวอีพ็อกซี่เชื่อมประสาน (คิดแบบฉาบ)',mode:'mm',u:'กก.',rate:[1.9,1.9],packs:[{s:1,l:'ชุด 1 กก.'}],src:'1.9 กก./ตร.ม. ที่หนา 1 มม.',pg:103,thk:1},
+ {id:'latex',cat:'chem',g:'น้ำยารองพื้น / น้ำยาผสม',name:'เวเบอร์นีโอ ลาเท็กซ์',use:'น้ำยาประสานคอนกรีต',mode:'area',u:'กก.',rate:[0.2,0.2],packs:[{s:5,l:'แกลลอน 5 ลิตร'},{s:20,l:'แกลลอน 20 ลิตร'},{s:1,l:'แกลลอน 1 ลิตร'}],src:'5 ตร.ม./1 กก., 25 ตร.ม./5 กก.',pg:87},
+ {id:'primcw',cat:'chem',g:'น้ำยารองพื้น / น้ำยาผสม',name:'เวเบอร์พริม คอนกรีต (งานผนัง)',use:'รองพื้นผนังคอนกรีต',mode:'area',u:'กก.',rate:[5/190,5/190],packs:[{s:5,l:'แกลลอน 5 กก.'}],src:'190 ตร.ม./5 กก.',pg:90},
+ {id:'primcf',cat:'chem',g:'น้ำยารองพื้น / น้ำยาผสม',name:'เวเบอร์พริม คอนกรีต (งานพื้น)',use:'รองพื้นพื้นคอนกรีต',mode:'area',u:'กก.',rate:[5/140,5/140],packs:[{s:5,l:'แกลลอน 5 กก.'}],src:'140 ตร.ม./5 กก.',pg:90},
+ {id:'prim2',cat:'chem',g:'น้ำยารองพื้น / น้ำยาผสม',name:'เวเบอร์พริม 2',use:'รองพื้นก่อนปูกระเบื้อง/ปูทับ',mode:'area',u:'กก.',rate:[1/6.5,1/6.5],packs:tank(4,1),src:'6.5 ตร.ม./ถัง 1 กก., 26 ตร.ม./ถัง 4 กก.',pg:92},
+ {id:'acrgf',cat:'chem',g:'ซีลแลนท์ กาว และโฟม',name:'เวเบอร์ซีล อะคริลิค จีเอฟ',use:'อะคริลิค ร่อง 6–20 มม.',mode:'sealant',u:'มล.',packs:[{s:280,l:'หลอด 280 มล.'}],src:'ความกว้าง:ลึก ≈ 2:1',pg:93,jw:10,jd:5},
+ {id:'silac',cat:'chem',g:'ซีลแลนท์ กาว และโฟม',name:'เวเบอร์ซีล ซิลิโคน เอซี',use:'ซิลิโคนอเนกประสงค์',mode:'sealant',u:'มล.',packs:[{s:280,l:'หลอด 280 มล.'}],src:'ร่อง 6×4 มม. ≈ 12.5 ม./หลอด',pg:95,jw:6,jd:4},
+ {id:'silsn',cat:'chem',g:'ซีลแลนท์ กาว และโฟม',name:'เวเบอร์ซีล ซิลิโคน เอสเอ็น',use:'ซิลิโคนอเนกประสงค์',mode:'sealant',u:'มล.',packs:[{s:280,l:'หลอด 280 มล.'}],src:'ร่อง 6×4 มม. ≈ 12.5 ม./หลอด',pg:96,jw:6,jd:4},
+ {id:'pu',cat:'chem',g:'ซีลแลนท์ กาว และโฟม',name:'เวเบอร์ซีล พียู',use:'โพลียูรีเทน ร่อง > 10 มม.',mode:'sealant',u:'มล.',packs:[{s:600,l:'หลอดนิ่ม 600 มล.'},{s:300,l:'หลอดแข็ง 300 มล.'}],src:'ความกว้าง:ลึก ≈ 2:1',pg:97,jw:15,jd:8},
+ {id:'ms',cat:'chem',g:'ซีลแลนท์ กาว และโฟม',name:'เวเบอร์ซีล เอ็มเอส',use:'โมดิฟายซิลิโคน ร่อง 10–35 มม.',mode:'sealant',u:'มล.',packs:[{s:600,l:'หลอดนิ่ม 600 มล.'},{s:300,l:'หลอดแข็ง 300 มล.'}],src:'ความกว้าง:ลึก 2:1 ถึง 1:1',pg:99,jw:15,jd:8},
+ {id:'msns',cat:'chem',g:'ซีลแลนท์ กาว และโฟม',name:'เวเบอร์ซีล เอ็มเอส อัลตร้า โนสเตน',use:'ทาสีทับได้ ไม่เกิดคราบ',mode:'sealant',u:'มล.',packs:[{s:600,l:'หลอด 600 มล.'}],src:'ความกว้าง:ลึก ≈ 2:1 ลึกขั้นต่ำ 5 มม.',pg:101,jw:15,jd:8},
+ {id:'nail',cat:'chem',g:'ซีลแลนท์ กาว และโฟม',name:'เวเบอร์เท็ค กาวพลังตะปู',use:'กาวอเนกประสงค์แทนตะปู',mode:'length',u:'ม.',rate:[1,1],packs:[{s:22,l:'หลอด 280 มล. (~22 ม.)'}],src:'~22 ม./หลอด ที่เส้นกาว 4 มม.',pg:102},
+ {id:'foam',cat:'chem',g:'ซีลแลนท์ กาว และโฟม',name:'เวเบอร์โฟม พียู',use:'โฟมอุดช่องว่าง ขยายตัวสูง',mode:'liters',u:'ลิตร',rate:[1,1],packs:[{s:25,l:'กระป๋อง 500 มล. (~25 ลิตรโฟม)'}],src:'ไม่เกิน 25 ลิตร (±3) ต่อกระป๋อง',pg:104},
+ {id:'aslip',cat:'chem',g:'อื่นๆ',name:'เวเบอร์ น้ำยาปรับพื้นผิวกันลื่น (anti-slip coat)',use:'ปรับผิวกระเบื้องกันลื่น',mode:'area',u:'มล.',rate:[50,50],packs:[{s:500,l:'ขวด 500 มล.'}],src:'10 ตร.ม./500 มล.',pg:105},
+ {id:'agrip',cat:'chem',g:'อื่นๆ',name:'เวเบอร์ น้ำยากันลื่นเคลือบผิวหยาบ (anti-slip grip)',use:'เคลือบผิวหยาบกันลื่น',mode:'area',u:'มล.',rate:[50,50],packs:[{s:500,l:'ขวด 500 มล.'}],src:'10 ตร.ม./500 มล.',pg:106},
+ {id:'peel',cat:'chem',g:'อื่นๆ',name:'เวเบอร์โค้ท พีลเลเบิ้ล',use:'เคลือบปกป้องกระจก/อะลูมิเนียมระหว่างก่อสร้าง',mode:'area',u:'กก.',rate:[0.2,0.2],packs:tank(25,100,200),src:'0.2 กก./ตร.ม.',pg:107}
+];
+
+
+// ---------- ราคาทุน (ราคาผู้แทนจำหน่าย ไม่รวม VAT) — Weber Price List 07/2026 ----------
+// ต่อ 1 หน่วยบรรจุ (ถุง/ถัง/หลอด/ม้วน) · สินค้าที่ขายยกกล่องคิดเป็นราคาต่อหน่วย = ราคายกกล่อง ÷ จำนวนต่อกล่อง
+// c: {ขนาดบรรจุ: ราคา}  · หลายแถว = ราคาต่างกันตามสี/รุ่น ให้เลือกในหน้าผลลัพธ์
+const T=(l,c)=>({l,c}), one=c=>[T('',c)];
+const PR={
+ tsafe:one({20:125.40}), tvis:one({20:152.15,25:178.88}), tcem:one({20:162.42,25:198.40}), tfix:one({20:182.99,25:222.05}),
+ tfixp:one({20:207.66}), tmax:one({20:214.50}), sfix:one({20:310.46}),
+ tgres:[T('สีเทา',{20:334.11}),T('สีขาว',{20:497.57})],
+ t2in1:one({20:334.11,5:462.64/4}), tflex:one({20:651.77}), tnost:one({20:628.13}),
+ fixpro:one({15:1404.30,3:1531.80/4}), fixplus:one({15:1653.08,3:1814.48/4,1:1998.60/12}),
+ cclassic:[T('G-01 ขาว',{1:385.60/20}),T('G-08 13 14 21 28 52',{1:410.20/20}),T('G-04 05 06 07 18 32 42',{1:459.60/20}),T('G-09 26 27 29 33 44',{1:608.60/20})],
+ cpower:[T('PO-111 113 114 115 116 121 122 127 141 155',{1:944.80/20}),T('PO-112 123–126 128 132 133 151–153 156 157',{1:1106.20/20}),T('PO-154 164',{1:1305.80/20})],
+ cslim:one({1:730.98/6}),
+ cnost:[T('ขาว / เทา',{1:880.02/6}),T('ดำ',{1:1011.60/6})],
+ cplus:[T('ขาว / เทา / ครีม',{1:1342.80/24}),T('อิฐดินเผา',{1:1402.32/24})],
+ cout:[T('ขาว / เทา',{1:1342.80/24}),T('เทาเข้ม / ดำ (สั่งทำ)',{1:1610.40/24})],
+ cmosaic:one({3:1322.08/8}),
+ chr:[T('ขาว / เทา / เทาไข่มุก',{18.5:2722.24,3.7:2903.20/4}),T('ฟ้าธรรมชาติ / เขียวธรรมชาติ / ดำ',{18.5:3232.15}),T('ฟ้า / เขียว',{18.5:3567.28,3.7:3803.76/4})],
+ epoxg:one({5:2811.67}), epoxm:one({5:2811.67}), shine:one({1:732.99}), night:one({1:1391.96}),
+ drytec:one({20:379.22,5:540.16/4}), dry2k:one({25:424.50+553.87}), drytop:one({23:1204.77,4.5:269.25}),
+ dry1k:one({20:1507.99,4:1649.48/4,1:1707.72/12}), drycry:one({20:586.22,5:760.08/4}),
+ sunblock:one({20:2546.99,4:2247.84/4,1:2328.72/12}),
+ sealwp:[T('ขาว / เทา',{20:2385.28,4:1972.92/4,1:1698.00/12}),T('เขียว',{20:2627.85,4:2328.68/4,1:1892.16/12})],
+ pud:[T('ขาว / เทา',{20:3557.70}),T('ดำ (สั่งทำ)',{20:2824.80})],
+ primep:one({20:9885.06}), purseal:[T('ขาว',{25:6012.34}),T('เทา',{25:6435})],
+ purcoat:one({20:17344.66}), purtraf:one({20:21488.37}), bitu:one({18:2107.47}),
+ admort:one({20:423.50,5:391.36/4}), be14:one({10:687.29}), mesh100:one({100:2708.70}), fleece:one({50:3436.42}),
+ sealtape:[T('กว้าง 5 ซม.',{3:3299.04/24}),T('กว้าง 10 ซม.',{3:2959.44/12}),T('กว้าง 30 ซม.',{3:3881.16/6})],
+ mesh5:one({20:339.60/12}),
+ base:one({25:176.00}), skim:[T('สีขาว',{20:220.00}),T('สีเทา',{20:148.55})], skimab:one({20:818.32,4:720.68/4}),
+ coatx:one({25:449.25}), joint:one({4:1583.20/4}), fl1145:one({25:474.95}), flslope:one({25:260.09}),
+ flhard:one({25:155.23}), flhd:one({25:1430.00}), setlw:one({40:155.23}), rep:one({5:627.00/4}),
+ nsgplus:one({25:275.51}), angk:one({1:3080.04/12}),
+ latex:one({1:2653.92/12,5:5552.10/6,20:2592.12}), primcw:one({5:5103.18/6}), primcf:one({5:5103.18/6}),
+ prim2:one({4:760.74,1:1306.68/6}), acrgf:one({280:950.88/24}), silac:one({280:2115.36/24}),
+ silsn:[T('กล่อง 24 หลอด',{280:2398.80/24}),T('กล่อง 6 หลอด',{280:524.34/6})],
+ pu:one({600:3719.60/20,300:3473.76/24}), ms:one({600:4123.80/20}), msns:one({600:4878.20/20}),
+ nail:one({22:1348.80/12}), foam:one({25:1892.16/12}),
+ peel:one({25:9298.54,100:35577.02,200:60642.65})
+};
+PR.sealtile=PR.sealwp; PR.sealheat=PR.sealwp;
+// ราคาในใบราคาเป็นช่อง "ราคาขายทั่วไป ไม่รวม VAT" (ไม่มีช่องราคาผู้แทน)
+const PR_NOTE={epoxg:1,epoxm:1,shine:1,night:1,bitu:1};
+
+// ---------- State ----------
+const S={cat:'adh',sel:{adh:'tfix',grout:'cclassic',wp:'dry1k',chem:'base'},
+  inp:{area:120,thk:null,coats:null,len:50,jw:null,jd:null,bags:20,lit:10,vL:2,vW:1,vH:30,tA:600,tB:600,tD:8,rho:1.6},
+  lvl:'avg',gmode:'cat',pack:{},tier:{},waste:5,disc:0,list:[],preset:0};
+const KEY='weber-calc-v1';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s){S.list=s.list||[];if(typeof s.waste==='number')S.waste=s.waste;if(typeof s.disc==='number')S.disc=s.disc;}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({list:S.list,waste:S.waste,disc:S.disc}))}catch(e){}};
+
+const $=s=>document.querySelector(s);
+const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('th-TH',{maximumFractionDigits:d}):'–';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const prod=()=>P.find(p=>p.id===S.sel[S.cat]);
+const baht=n=>Number.isFinite(n)?n.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}):'–';
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)&&n>=0?n:0};
+
+// ---------- Header controls ----------
+const CH=[0,3,5,10,15];
+function renderWaste(){
+  $('#discIn').value=S.disc;
+  $('#wasteChips').innerHTML=CH.map(v=>`<button class="chip" data-w="${v}" aria-pressed="${S.waste===v}">${v}%</button>`).join('');
+  $('#wasteIn').value=S.waste;
+}
+$('#wasteChips').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;S.waste=+b.dataset.w;renderWaste();calc();save();});
+$('#discIn').addEventListener('input',e=>{S.disc=Math.min(100,num(e.target.value));calc();save();});
+$('#wasteIn').addEventListener('input',e=>{S.waste=Math.min(100,num(e.target.value));$('#wasteChips').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.w===S.waste));calc();save();});
+
+function renderTabs(){
+  $('#tabs').innerHTML=CATS.map((c,i)=>`<button class="tab" role="tab" id="tab-${c.id}" data-c="${c.id}" aria-selected="${S.cat===c.id}"><b>${i+1}. ${c.name}</b><small>${c.en}</small></button>`).join('');
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;S.cat=b.dataset.c;S.lvl='avg';S.preset=0;renderTabs();renderForm();});
+
+// ---------- Form ----------
+function ub(id,label,val,unit,help){
+  return `<div class="field"><label for="${id}">${label}</label><div class="unitbox"><input id="${id}" data-k="${id.slice(2)}" type="number" min="0" step="any" inputmode="decimal" value="${val??''}"><span>${unit}</span></div>${help?`<div class="helper">${help}</div>`:''}</div>`;
+}
+function renderForm(){
+  const p=prod(); const I=S.inp;
+  if(I.thk==null||S._last!==p.id){ if(p.thk)I.thk=p.thk; if(p.coats)I.coats=p.coats; if(p.jw)I.jw=p.jw; if(p.jd)I.jd=p.jd; }
+  S._last=p.id;
+  const groups=[...new Set(P.filter(x=>x.cat===S.cat).map(x=>x.g))];
+  const opts=groups.map(g=>`<optgroup label="${esc(g)}">${P.filter(x=>x.cat===S.cat&&x.g===g).map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
+  let f='';
+  const areaBlock=(lab='พื้นที่')=>ub('f-area',lab,I.area,'ตร.ม.')+
+    `<div class="field"><span class="lbl">หรือคิดจาก กว้าง × ยาว</span><div class="sizecalc"><div class="unitbox"><input id="f-sw" type="number" min="0" step="any" inputmode="decimal" placeholder="กว้าง"><span>ม.</span></div><i>×</i><div class="unitbox"><input id="f-sl" type="number" min="0" step="any" inputmode="decimal" placeholder="ยาว"><span>ม.</span></div></div></div>`;
+  switch(p.mode){
+    case 'area': f=`<div class="row">${areaBlock(p.id==='setlw'?'พื้นที่ผนังก่อ':'พื้นที่')}</div>`;break;
+    case 'mm': f=`<div class="row">${areaBlock()}</div><div class="row">${ub('f-thk','ความหนา',I.thk,'มม.')}</div>`;break;
+    case 'coat': f=`<div class="row">${areaBlock()}</div><div class="row">${ub('f-coats','จำนวนรอบที่ทา',I.coats,'รอบ')}</div>`;break;
+    case 'length': f=`<div class="row">${ub('f-len',p.id==='nail'?'ความยาวเส้นกาว':'ความยาวรอยต่อ',I.len,'ม.')}</div>`;break;
+    case 'cement': f=`<div class="row">${ub('f-bags','ปูนซีเมนต์ที่ใช้',I.bags,'ถุง (50 กก.)')}</div>`;break;
+    case 'liters': f=`<div class="row">${ub('f-lit','ปริมาตรช่องว่างที่ต้องอุด',I.lit,'ลิตร','1 ลบ.ม. = 1,000 ลิตร')}</div>`;break;
+    case 'volume': f=`<div class="row">${ub('f-vL','ยาว',I.vL,'ม.')}${ub('f-vW','กว้าง',I.vW,'ม.')}${ub('f-vH','หนา / ลึก',I.vH,'มม.')}</div>`;break;
+    case 'sealant': f=`<div class="row">${ub('f-len','ความยาวรอยต่อ',I.len,'ม.')}</div><div class="row">${ub('f-jw','ความกว้างร่อง',I.jw,'มม.')}${ub('f-jd','ความลึกร่อง',I.jd,'มม.')}</div><div class="helper">ปริมาณ = กว้าง × ลึก × ยาว (มล./ม. เท่ากับ กว้าง × ลึก ในหน่วย มม.)</div>`;break;
+    case 'grout':
+      f=`<div class="field"><span class="lbl">วิธีคำนวณ</span><div class="seg" role="group"><button data-g="cat" aria-pressed="${S.gmode==='cat'}">ตามแคตตาล็อก</button><button data-g="calc" aria-pressed="${S.gmode==='calc'}">จากขนาดกระเบื้องและร่อง</button></div></div><div class="row">${areaBlock()}</div>`;
+      if(S.gmode==='calc') f+=`<div class="row">${ub('f-tA','กระเบื้อง ด้านกว้าง',I.tA,'มม.')}${ub('f-tB','ด้านยาว',I.tB,'มม.')}</div><div class="row">${ub('f-jw','ความกว้างร่อง',I.jw,'มม.')}${ub('f-tD','ความลึกร่อง (≈ หนากระเบื้อง)',I.tD,'มม.')}${ub('f-rho','ความหนาแน่นยาแนว',I.rho,'กก./ลิตร')}</div><div class="helper">สูตร: (ก+ย) ÷ (ก×ย) × ร่อง × ลึก × ความหนาแน่น = กก./ตร.ม.</div>`;
+      else if(p.presets) f+=`<div class="field"><span class="lbl">ชนิดงาน (ร่อง 2 มม.)</span><div class="seg" role="group">${p.presets.map((x,i)=>`<button data-pr="${i}" aria-pressed="${S.preset===i}">${x.l}</button>`).join('')}</div></div>`;
+      break;
+  }
+  const ranged=p.rate&&p.rate[0]!==p.rate[1]&&!(p.mode==='grout'&&(S.gmode==='calc'||p.presets));
+  $('#form').innerHTML=`
+    <div class="field"><label for="prod">สินค้า</label><select id="prod">${opts}</select></div>
+    <div class="info"><span class="use">${esc(p.use)}</span><span><span class="k">ปริมาณการใช้ในแคตตาล็อก:</span> ${esc(p.src)} <span class="k">· หน้า ${p.pg}</span></span></div>
+    ${f}
+    ${ranged?`<div class="field"><span class="lbl">ใช้อัตราช่วงไหน</span><div class="seg" role="group">${[['lo','ต่ำสุด'],['avg','ค่าเฉลี่ย'],['hi','สูงสุด']].map(([k,l])=>`<button data-l="${k}" aria-pressed="${S.lvl===k}">${l}</button>`).join('')}</div></div>`:''}`;
+  calc();
+}
+$('#form').addEventListener('change',e=>{if(e.target.id==='prod'){S.sel[S.cat]=e.target.value;S.lvl='avg';S.preset=0;const p=prod();S.inp.thk=p.thk??S.inp.thk;S.inp.coats=p.coats??S.inp.coats;S.inp.jw=p.jw??S.inp.jw;S.inp.jd=p.jd??S.inp.jd;renderForm();}});
+$('#form').addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='f-sw'||t.id==='f-sl'){const w=num($('#f-sw').value),l=num($('#f-sl').value);if(w&&l){S.inp.area=+(w*l).toFixed(2);$('#f-area').value=S.inp.area;}calc();return;}
+  if(t.dataset.k){S.inp[t.dataset.k]=t.value===''?0:num(t.value);calc();}
+});
+$('#form').addEventListener('click',e=>{
+  const l=e.target.closest('[data-l]'),g=e.target.closest('[data-g]'),pr=e.target.closest('[data-pr]');
+  if(l){S.lvl=l.dataset.l;renderForm();}
+  if(g){S.gmode=g.dataset.g;renderForm();}
+  if(pr){S.preset=+pr.dataset.pr;renderForm();}
+});
+
+// ---------- Calculation ----------
+function pickRate(p){
+  if(!p.rate)return 0;const[a,b]=p.rate;
+  return S.lvl==='lo'?a:S.lvl==='hi'?b:(a+b)/2;
+}
+function compute(){
+  const p=prod(),I=S.inp;let base=0,rate=0,rateTxt='',qtyTxt='',warn='';
+  switch(p.mode){
+    case 'area': rate=pickRate(p);base=I.area*rate;rateTxt=`${fmt(rate,3)} ${p.u}/ตร.ม.`;qtyTxt=`${fmt(I.area)} ตร.ม.`;break;
+    case 'mm': rate=pickRate(p)*I.thk;base=I.area*rate;rateTxt=`${fmt(pickRate(p),2)} ${p.u}/ตร.ม./มม. × ${fmt(I.thk)} มม.`;qtyTxt=`${fmt(I.area)} ตร.ม. หนา ${fmt(I.thk)} มม.`;break;
+    case 'coat': rate=pickRate(p)*I.coats;base=I.area*rate;rateTxt=`${fmt(pickRate(p),3)} ${p.u}/ตร.ม./รอบ × ${fmt(I.coats,0)} รอบ`;qtyTxt=`${fmt(I.area)} ตร.ม. ${fmt(I.coats,0)} รอบ`;break;
+    case 'length': rate=pickRate(p);base=I.len*rate;rateTxt=p.u==='ม.'?'คิดตามความยาว':`${fmt(rate,2)} ${p.u}/ม.`;qtyTxt=`${fmt(I.len)} ม.`;break;
+    case 'cement': rate=pickRate(p);base=I.bags*rate;rateTxt=`${fmt(rate)} กก. ต่อปูน 1 ถุง`;qtyTxt=`ปูน ${fmt(I.bags,0)} ถุง`;break;
+    case 'liters': base=I.lit;rateTxt='ปริมาตรโฟมหลังขยายตัว';qtyTxt=`${fmt(I.lit)} ลิตร`;break;
+    case 'volume': {const v=I.vL*I.vW*I.vH/1000;rate=pickRate(p);base=v*rate;rateTxt=`${fmt(rate,0)} กก./ลบ.ม.`;qtyTxt=`${fmt(v,3)} ลบ.ม.`;break;}
+    case 'sealant': rate=I.jw*I.jd;base=I.len*rate;rateTxt=`${fmt(rate)} มล./ม. (ร่อง ${fmt(I.jw)}×${fmt(I.jd)} มม.)`;qtyTxt=`${fmt(I.len)} ม.`;
+      if(I.jw&&I.jd&&I.jw<I.jd)warn='ร่องควรกว้างมากกว่าลึก (ประมาณ 2:1)';break;
+    case 'grout':
+      if(S.gmode==='calc'){const A=I.tA,B=I.tB;rate=A&&B?(A+B)/(A*B)*I.jw*I.tD*I.rho:0;rateTxt=`${fmt(rate,3)} กก./ตร.ม. (คำนวณ)`;}
+      else{rate=p.presets?p.presets[S.preset].r:pickRate(p);rateTxt=`${fmt(rate,3)} กก./ตร.ม. (≈ ${fmt(1/rate,1)} ตร.ม./กก.)`;}
+      base=I.area*rate;qtyTxt=`${fmt(I.area)} ตร.ม.`;break;
+  }
+  const total=base*(1+S.waste/100);
+  const tiers=PR[p.id]||[];let ti=S.tier[p.id]??0;if(ti>=tiers.length)ti=0;const tier=tiers[ti];
+  const packs=p.packs.map(k=>{const n=total>0?Math.ceil(total/k.s-1e-9):0;const pr=tier&&tier.c[k.s]!=null?tier.c[k.s]:null;
+    return {...k,n,price:pr,amt:pr!=null?n*pr:null};});
+  return {p,base,total,rateTxt,qtyTxt,packs,warn,tiers,ti};
+}
+function money(m){
+  if(m.price==null)return null;const gross=m.amt,dv=gross*S.disc/100,net=gross-dv;return {gross,dv,net,vat:net*1.07};
+}
+function priceLines(m,p){
+  const c=money(m);
+  if(!c)return `<div class="note">ใบราคา 07/2026 ไม่มีราคาสำหรับขนาดบรรจุนี้ ลองเลือกขนาดอื่น</div>`;
+  return `<div class="lines">
+      <div class="line"><span>ราคาทุน/หน่วย (ไม่รวม VAT)</span><strong>฿${baht(m.price)}</strong></div>
+      <div class="line"><span>มูลค่า ${fmt(m.n,0)} หน่วย</span><strong>฿${baht(c.gross)}</strong></div>
+      <div class="line"><span>ส่วนลด ${fmt(S.disc,2)}%</span><strong>−฿${baht(c.dv)}</strong></div>
+      <div class="line tot"><span>สุทธิ ไม่รวม VAT</span><strong>฿${baht(c.net)}</strong></div>
+      <div class="line minor"><span>รวม VAT 7%</span><strong>฿${baht(c.vat)}</strong></div>
+    </div>${PR_NOTE[p.id]?`<div class="note">สินค้านี้ใบราคาให้เฉพาะราคาขายทั่วไปไม่รวม VAT จึงใช้ราคานั้นแทนราคาทุน</div>`:''}`;
+}
+function calc(){
+  const r=compute(),p=r.p;
+  let pi=S.pack[p.id]??0; if(pi>=r.packs.length)pi=0;
+  const main=r.packs[pi];
+  const unitName=main.l.split(' ')[0];
+  $('#slip').innerHTML=`
+    <div class="k">ผลการคำนวณ</div>
+    <h2>${esc(p.name)}</h2>
+    <div class="big"><span class="n">${fmt(main.n,0)}</span><span class="u">${esc(unitName)}</span></div>
+    <div class="lines">
+      <div class="line"><span>ปริมาณงาน</span><strong>${r.qtyTxt}</strong></div>
+      <div class="line"><span>อัตราที่ใช้</span><strong>${r.rateTxt}</strong></div>
+      <div class="line"><span>ปริมาณสุทธิ</span><strong>${fmt(r.base)} ${p.u}</strong></div>
+      <div class="line"><span>รวมเผื่อ ${fmt(S.waste,1)}%</span><strong>${fmt(r.total)} ${p.u}</strong></div>
+    </div>
+    ${r.warn?`<div class="warn">${r.warn}</div>`:''}
+    <div class="packs" role="group" aria-label="ขนาดบรรจุ">${r.packs.map((k,i)=>`<button class="pack" data-pk="${i}" aria-pressed="${i===pi}"><small>${esc(k.l)}${k.price!=null?` · ฿${baht(k.price)}`:' · ไม่มีราคา'}</small><b>${fmt(k.n,0)}</b></button>`).join('')}</div>
+    ${r.tiers.length>1?`<div class="field"><span class="k">ราคาตามสี / รุ่น</span><div class="tiers">${r.tiers.map((t,i)=>`<button class="tier" data-ti="${i}" aria-pressed="${i===r.ti}">${esc(t.l)}</button>`).join('')}</div></div>`:''}
+    ${priceLines(main,p)}
+    <button class="btn" id="addBtn" ${r.total>0?'':'disabled'}>เพิ่มลงรายการวัสดุ</button>
+    <div class="note">ปัดเศษขึ้นเป็นจำนวนเต็มบรรจุภัณฑ์ อ้างอิงแคตตาล็อก Weber 2026 หน้า ${p.pg}</div>`;
+}
+$('#slip').addEventListener('click',e=>{
+  const k=e.target.closest('[data-pk]');
+  if(k){S.pack[prod().id]=+k.dataset.pk;calc();return;}
+  const tb=e.target.closest('[data-ti]');if(tb){S.tier[prod().id]=+tb.dataset.ti;calc();return;}
+  if(e.target.id==='addBtn'){
+    const r=compute(),p=r.p;let pi=S.pack[p.id]??0;if(pi>=r.packs.length)pi=0;const m=r.packs[pi];
+    const t=r.tiers[r.ti];S.list.push({cat:S.cat,name:p.name+(t&&t.l&&r.tiers.length>1?` (${t.l})`:''),qty:r.qtyTxt,rate:r.rateTxt,net:r.base,total:r.total,u:p.u,waste:S.waste,n:m.n,pl:m.l,price:m.price,disc:S.disc});
+    save();renderList();toast('เพิ่มแล้ว');
+  }
+});
+
+// ---------- List ----------
+function renderList(){
+  if(!S.list.length){$('#listBody').innerHTML=`<div class="empty">ยังไม่มีรายการ กด “เพิ่มลงรายการวัสดุ” เพื่อรวมหลายสินค้าไว้ในใบเดียว แล้วคัดลอกไปส่งต่อทาง LINE หรืออีเมล</div>`;return;}
+  const cn=Object.fromEntries(CATS.map(c=>[c.id,c.name]));
+  $('#listBody').innerHTML=`<div class="tablewrap"><table><thead><tr><th>#</th><th>สินค้า</th><th>ปริมาณงาน</th><th class="r">สุทธิ</th><th class="r">รวมเผื่อ</th><th class="r">สั่ง</th><th class="r">ทุน/หน่วย</th><th class="r">สุทธิ ไม่รวม VAT</th><th></th></tr></thead><tbody>${
+    S.list.map((x,i)=>`<tr><td class="num">${i+1}</td><td><span class="tag">${cn[x.cat]}</span> ${esc(x.name)}<div class="d">${esc(x.rate)}</div></td><td>${esc(x.qty)}</td><td class="r">${fmt(x.net)} ${esc(x.u)}</td><td class="r">${fmt(x.total)} ${esc(x.u)}<div class="d">เผื่อ ${fmt(x.waste,1)}%</div></td><td class="r"><b>${fmt(x.n,0)}</b><div class="d">${esc(x.pl)}</div></td>${rowMoney(x)}<td><button class="x" data-del="${i}" aria-label="ลบรายการ ${i+1}">×</button></td></tr>`).join('')
+  }</tbody>${listFoot()}</table></div>`;
+}
+function itemMoney(x){if(x.price==null)return null;const g=x.n*x.price,d=g*(x.disc||0)/100;return {g,d,net:g-d};}
+function rowMoney(x){const c=itemMoney(x);if(!c)return `<td class="r d">–</td><td class="r d">ไม่มีราคา</td>`;
+  return `<td class="r">${baht(x.price)}</td><td class="r"><b>${baht(c.net)}</b>${x.disc?`<div class="d">ลด ${fmt(x.disc,2)}% (−${baht(c.d)})</div>`:''}</td>`;}
+function listTotals(){let g=0,d=0,miss=0;S.list.forEach(x=>{const c=itemMoney(x);if(c){g+=c.g;d+=c.d}else miss++;});return {g,d,net:g-d,vat:(g-d)*0.07,miss};}
+function listFoot(){const t=listTotals();
+  return `<tfoot><tr><td></td><td colspan="6">มูลค่าก่อนส่วนลด${t.miss?` <span class="d">(ไม่รวม ${t.miss} รายการที่ไม่มีราคา)</span>`:''}</td><td class="r">${baht(t.g)}</td><td></td></tr>
+  <tr><td></td><td colspan="6">ส่วนลดรวม</td><td class="r">−${baht(t.d)}</td><td></td></tr>
+  <tr><td></td><td colspan="6">สุทธิ ไม่รวม VAT</td><td class="r">${baht(t.net)}</td><td></td></tr>
+  <tr><td></td><td colspan="6">VAT 7% / รวม VAT</td><td class="r">${baht(t.vat)}<div class="d">${baht(t.net+t.vat)}</div></td><td></td></tr></tfoot>`;}
+$('#listBody').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){S.list.splice(+d.dataset.del,1);save();renderList();}});
+let clearArm=false;
+$('#clearBtn').addEventListener('click',()=>{
+  if(!S.list.length)return;
+  if(!clearArm){clearArm=true;$('#clearBtn').textContent='กดอีกครั้งเพื่อยืนยัน';setTimeout(()=>{clearArm=false;$('#clearBtn').textContent='ล้างรายการ'},3000);return;}
+  S.list=[];save();renderList();clearArm=false;$('#clearBtn').textContent='ล้างรายการ';$('#copyArea').hidden=true;
+});
+function listText(){
+  const cn=Object.fromEntries(CATS.map(c=>[c.id,c.name]));
+  return ['รายการวัสดุ Weber (ประมาณการ)'].concat(S.list.map((x,i)=>`${i+1}. [${cn[x.cat]}] ${x.name}\n   งาน ${x.qty} | สุทธิ ${fmt(x.net)} ${x.u} | เผื่อ ${fmt(x.waste,1)}% = ${fmt(x.total)} ${x.u}\n   สั่ง ${fmt(x.n,0)} × ${x.pl}`+(x.price!=null?`\n   ทุน ${baht(x.price)} × ${fmt(x.n,0)} = ${baht(x.n*x.price)}${x.disc?` ลด ${fmt(x.disc,2)}% = ${baht(itemMoney(x).net)}`:''} บาท (ไม่รวม VAT)`:''))).concat((()=>{const t=listTotals();return ['',`รวมสุทธิ ไม่รวม VAT ${baht(t.net)} บาท`,`VAT 7% ${baht(t.vat)} บาท · รวม VAT ${baht(t.net+t.vat)} บาท`];})()).join('\n');
+}
+$('#copyBtn').addEventListener('click',()=>{
+  if(!S.list.length){toast('ยังไม่มีรายการ');return;}
+  const t=listText();
+  const fallback=()=>{const a=$('#copyArea');a.value=t;a.hidden=false;a.focus();a.select();toast('เลือกข้อความแล้ว กดคัดลอกได้เลย');};
+  try{navigator.clipboard.writeText(t).then(()=>toast('คัดลอกแล้ว'),fallback);}catch(e){fallback();}
+});
+let tt;function toast(m){$('#toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',2500);}
+
+renderWaste();renderTabs();renderForm();renderList();
+</script>
+
+</body></html>
