@@ -1,6 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Weber คำนวณวัสดุ</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<!doctype html><html lang="th"><head><title>Weber คำนวณวัสดุ</title><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -48,6 +46,9 @@ h1{font-family:var(--f-display);font-weight:700;font-size:clamp(26px,4vw,34px);l
 .waste .sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
 .line.tot{border-bottom:0}.line.tot strong{color:var(--accent);font-size:17px}
 .line.minor{font-size:12.5px;padding:5px 0}
+.line.hl{background:color-mix(in srgb,var(--accent) 12%,transparent);margin:0 -8px;padding:9px 8px;border-radius:6px}.line.hl span:first-child{color:var(--slip-fg)}.line.hl strong{color:var(--accent);font-size:17px}
+.pack small .after{color:var(--accent)}
+td .after{font-weight:600}
 tfoot td{border-bottom:0;font-weight:600}
 .tiers{display:flex;flex-wrap:wrap;gap:6px}
 .tier{border:1px solid var(--slip-line);background:transparent;color:inherit;border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;text-align:left}
@@ -121,6 +122,73 @@ td .d{color:var(--muted);font-size:12.5px}
 .x:hover{color:var(--danger);background:var(--sunken)}
 .empty{color:var(--muted);font-size:14px;padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px}
 .toast{font-size:13px;color:var(--muted)}
+.wg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.mlist,.mbar{display:none}
+@media (max-width:600px){
+  body{font-size:16px;padding-block:14px 96px}
+  .wrap{gap:14px}
+  h1{font-size:24px}.sub{font-size:13px}
+  header{display:grid;gap:12px}
+  .waste{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:12px}
+  .waste .sep{display:none}
+  .wg{display:grid;gap:6px;align-content:start}
+  .wg-w{grid-column:1/-1;grid-template-columns:auto 1fr auto;align-items:center}
+  .wg label{font-size:13px;color:var(--muted)}
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .chip{padding:6px 12px;font-size:14px;flex:none}
+  .pct input{width:100%;font-size:16px;padding:8px 6px}
+  .pct{min-height:40px}
+  .wg:not(.wg-w) .pct input{text-align:left;padding-left:10px}
+  .tabs{gap:4px;padding:4px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;box-shadow:0 4px 12px -8px rgba(0,0,0,.25)}
+  .tab{padding:10px 2px;min-height:44px;justify-content:center}
+  .tab b{font-size:15px;white-space:nowrap}.tab b .ix{display:none}
+  .tab small{display:none}
+  .card{padding:14px;gap:14px;border-radius:12px}
+  select,.in,.unitbox input{font-size:16px;min-height:44px}
+  .row{grid-template-columns:minmax(0,1fr)}
+  .row:has(> .field + .field){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .seg{display:flex}.seg button{flex:1;min-height:40px;padding:8px 6px}
+  .slip{position:static;padding:16px;border-radius:12px;gap:12px;scroll-margin-top:70px}
+  .big .n{font-size:48px}
+  .line{font-size:13.5px;gap:10px}
+  .line span:first-child{flex:1}
+  .line strong{white-space:nowrap}
+  .pack{min-height:48px}
+  .pack small{font-size:12.5px}
+  .btn{min-height:48px;font-size:16px}
+  .list{grid-template-columns:minmax(0,1fr)}
+  .list-head .acts{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .list-head .toast{grid-column:1/-1}
+  .tablewrap{display:none}
+  .mlist{display:grid;gap:10px}
+  .mi{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:6px;background:var(--sunken)}
+  .mi-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .mi-h b{font-weight:600}
+  .mi .x{font-size:22px;min-width:36px;min-height:36px}
+  .kv{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+  .kv span:first-child{color:var(--muted)}
+  .kv strong{font-variant-numeric:tabular-nums;text-align:right}
+  .kv.big2 strong{font-size:17px}
+  .msum{border-top:2px solid var(--ink);padding-top:10px;display:grid;gap:6px}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--slip);color:var(--slip-fg);border-top:2px solid var(--accent);
+    padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  .mbar[hidden]{display:none}
+  .mb-t{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-width:0}
+  .mb-t b{font-family:var(--f-display);font-size:26px;color:var(--accent);line-height:1}
+  .mb-t small{width:100%;color:var(--slip-muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbar .btn{min-height:44px;padding:8px 18px}
+  .wg-w{grid-template-columns:minmax(0,1fr) 84px}
+  .wg-w label{grid-column:1/-1}
+  .wg-w .pct input{text-align:right}
+  .list-head .acts .btn{font-size:14px;white-space:nowrap;padding:10px 8px}
+  .seg button{font-size:14px}
+  .chip{padding:6px 10px}
+}
+.pal{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:-6px}
+.pal b{font-size:16px;font-weight:600}
+.pal small{color:var(--slip-muted);font-size:12px}
 footer{font-size:12.5px;color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.big .n{transition:color .2s}}
 </style>
@@ -133,12 +201,14 @@ footer{font-size:12.5px;color:var(--muted)}
       <p class="sub">อ้างอิงปริมาณการใช้จากแคตตาล็อก Weber 2026 ทุกรายการระบุหน้าที่มา</p>
     </div>
     <div class="waste" role="group" aria-label="เปอร์เซ็นต์เผื่อและส่วนลด">
-      <label for="wasteIn">เผื่อ</label>
-      <div id="wasteChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-      <div class="pct"><input id="wasteIn" type="number" min="0" max="100" step="0.5" value="5" inputmode="decimal"><span>%</span></div>
+      <div class="wg wg-w"><label for="wasteIn">เผื่ออัตราการใช้สินค้า</label><div id="wasteChips" class="chips"></div>
+      <div class="pct"><input id="wasteIn" type="number" min="0" max="100" step="0.5" value="5" inputmode="decimal"><span>%</span></div></div>
       <span class="sep" aria-hidden="true"></span>
-      <label for="discIn">ส่วนลด</label>
-      <div class="pct"><input id="discIn" type="number" min="0" max="100" step="0.5" value="0" inputmode="decimal"><span>%</span></div>
+      <div class="wg"><label for="discIn">ส่วนลด</label>
+      <div class="pct"><input id="discIn" type="number" min="0" max="100" step="0.5" value="0" inputmode="decimal"><span>%</span></div></div>
+      <span class="sep" aria-hidden="true"></span>
+      <div class="wg"><label for="markIn">Dealer บวก</label>
+      <div class="pct"><input id="markIn" type="number" min="0" max="200" step="0.5" value="0" inputmode="decimal"><span>%</span></div></div>
     </div>
   </header>
 
@@ -162,6 +232,7 @@ footer{font-size:12.5px;color:var(--muted)}
     <textarea id="copyArea" class="in" rows="6" hidden readonly></textarea>
   </section>
 
+  <div class="mbar" id="mbar" hidden><div class="mb-t"><b id="mbN">0</b> <span id="mbU"></span><small id="mbP"></small></div><button class="btn" id="mbGo">ดูผล</button></div>
   <footer>ราคาทุน = ราคาผู้แทนจำหน่าย ไม่รวม VAT จากใบราคา Weber 07/2026 (สินค้าขายยกกล่องคิดเป็นราคาต่อหน่วย) · ตัวเลขเป็นค่าประมาณจากเงื่อนไขในแคตตาล็อก การใช้งานจริงขึ้นกับสภาพพื้นผิว เครื่องมือ และฝีมือช่าง ควรตรวจสอบกับเอกสารข้อมูลผลิตภัณฑ์ล่าสุดก่อนเสนอราคา</footer>
 </div>
 
@@ -310,10 +381,10 @@ const PR_NOTE={epoxg:1,epoxm:1,shine:1,night:1,bitu:1};
 // ---------- State ----------
 const S={cat:'adh',sel:{adh:'tfix',grout:'cclassic',wp:'dry1k',chem:'base'},
   inp:{area:120,thk:null,coats:null,len:50,jw:null,jd:null,bags:20,lit:10,vL:2,vW:1,vH:30,tA:600,tB:600,tD:8,rho:1.6},
-  lvl:'avg',gmode:'cat',pack:{},tier:{},waste:5,disc:0,list:[],preset:0};
+  lvl:'hi',gmode:'cat',pack:{},tier:{},waste:5,disc:0,mark:0,list:[],preset:0};
 const KEY='weber-calc-v1';
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s){S.list=s.list||[];if(typeof s.waste==='number')S.waste=s.waste;if(typeof s.disc==='number')S.disc=s.disc;}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({list:S.list,waste:S.waste,disc:S.disc}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s){S.list=s.list||[];if(typeof s.waste==='number')S.waste=s.waste;if(typeof s.disc==='number')S.disc=s.disc;if(typeof s.mark==='number')S.mark=s.mark;}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({list:S.list,waste:S.waste,disc:S.disc,mark:S.mark}))}catch(e){}};
 
 const $=s=>document.querySelector(s);
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('th-TH',{maximumFractionDigits:d}):'–';
@@ -325,18 +396,19 @@ const num=v=>{const n=parseFloat(v);return Number.isFinite(n)&&n>=0?n:0};
 // ---------- Header controls ----------
 const CH=[0,3,5,10,15];
 function renderWaste(){
-  $('#discIn').value=S.disc;
+  $('#discIn').value=S.disc;$('#markIn').value=S.mark;
   $('#wasteChips').innerHTML=CH.map(v=>`<button class="chip" data-w="${v}" aria-pressed="${S.waste===v}">${v}%</button>`).join('');
   $('#wasteIn').value=S.waste;
 }
 $('#wasteChips').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;S.waste=+b.dataset.w;renderWaste();calc();save();});
 $('#discIn').addEventListener('input',e=>{S.disc=Math.min(100,num(e.target.value));calc();save();});
+$('#markIn').addEventListener('input',e=>{S.mark=Math.min(200,num(e.target.value));calc();save();});
 $('#wasteIn').addEventListener('input',e=>{S.waste=Math.min(100,num(e.target.value));$('#wasteChips').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.w===S.waste));calc();save();});
 
 function renderTabs(){
-  $('#tabs').innerHTML=CATS.map((c,i)=>`<button class="tab" role="tab" id="tab-${c.id}" data-c="${c.id}" aria-selected="${S.cat===c.id}"><b>${i+1}. ${c.name}</b><small>${c.en}</small></button>`).join('');
+  $('#tabs').innerHTML=CATS.map((c,i)=>`<button class="tab" role="tab" id="tab-${c.id}" data-c="${c.id}" aria-selected="${S.cat===c.id}"><b><span class="ix">${i+1}. </span>${c.name}</b><small>${c.en}</small></button>`).join('');
 }
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;S.cat=b.dataset.c;S.lvl='avg';S.preset=0;renderTabs();renderForm();});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;S.cat=b.dataset.c;S.lvl='hi';S.preset=0;renderTabs();renderForm();});
 
 // ---------- Form ----------
 function ub(id,label,val,unit,help){
@@ -371,10 +443,10 @@ function renderForm(){
     <div class="field"><label for="prod">สินค้า</label><select id="prod">${opts}</select></div>
     <div class="info"><span class="use">${esc(p.use)}</span><span><span class="k">ปริมาณการใช้ในแคตตาล็อก:</span> ${esc(p.src)} <span class="k">· หน้า ${p.pg}</span></span></div>
     ${f}
-    ${ranged?`<div class="field"><span class="lbl">ใช้อัตราช่วงไหน</span><div class="seg" role="group">${[['lo','ต่ำสุด'],['avg','ค่าเฉลี่ย'],['hi','สูงสุด']].map(([k,l])=>`<button data-l="${k}" aria-pressed="${S.lvl===k}">${l}</button>`).join('')}</div></div>`:''}`;
+    ${ranged?`<div class="field"><span class="lbl">ใช้อัตราช่วงไหน</span><div class="seg" role="group">${[['hi','สูงสุด'],['avg','ค่าเฉลี่ย'],['lo','ต่ำสุด']].map(([k,l])=>`<button data-l="${k}" aria-pressed="${S.lvl===k}">${l}</button>`).join('')}</div></div>`:''}`;
   calc();
 }
-$('#form').addEventListener('change',e=>{if(e.target.id==='prod'){S.sel[S.cat]=e.target.value;S.lvl='avg';S.preset=0;const p=prod();S.inp.thk=p.thk??S.inp.thk;S.inp.coats=p.coats??S.inp.coats;S.inp.jw=p.jw??S.inp.jw;S.inp.jd=p.jd??S.inp.jd;renderForm();}});
+$('#form').addEventListener('change',e=>{if(e.target.id==='prod'){S.sel[S.cat]=e.target.value;S.lvl='hi';S.preset=0;const p=prod();S.inp.thk=p.thk??S.inp.thk;S.inp.coats=p.coats??S.inp.coats;S.inp.jw=p.jw??S.inp.jw;S.inp.jd=p.jd??S.inp.jd;renderForm();}});
 $('#form').addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='f-sw'||t.id==='f-sl'){const w=num($('#f-sw').value),l=num($('#f-sl').value);if(w&&l){S.inp.area=+(w*l).toFixed(2);$('#f-area').value=S.inp.area;}calc();return;}
@@ -415,17 +487,27 @@ function compute(){
     return {...k,n,price:pr,amt:pr!=null?n*pr:null};});
   return {p,base,total,rateTxt,qtyTxt,packs,warn,tiers,ti};
 }
+const unitSale=p=>p*(1-S.disc/100)*(1+S.mark/100);
+const chainLbl=()=>`ราคา${S.disc?` −${fmt(S.disc,2)}%`:''}${S.mark?` +${fmt(S.mark,2)}% Dealer`:''}`;
+const PAL=60;
+const bagKg=l=>{const m=/^ถุง\s*([\d.]+)\s*กก/.exec(l||'');return m&&+m[1]>=20?+m[1]:0};
+const palTxt=n=>{const f=Math.floor(n/PAL),r=n%PAL;return `${fmt(n/PAL,2)} พาเลท`+(n>=PAL||r?` (${f?`${f} พาเลทเต็ม`:''}${f&&r?' + ':''}${r?`${r} ถุง`:''})`:'')};
 function money(m){
-  if(m.price==null)return null;const gross=m.amt,dv=gross*S.disc/100,net=gross-dv;return {gross,dv,net,vat:net*1.07};
+  if(m.price==null)return null;const gross=m.amt,dv=gross*S.disc/100,net=gross-dv,mu=net*S.mark/100,sale=net+mu;return {gross,dv,net,mu,sale,vat:sale*1.07};
 }
 function priceLines(m,p){
   const c=money(m);
   if(!c)return `<div class="note">ใบราคา 07/2026 ไม่มีราคาสำหรับขนาดบรรจุนี้ ลองเลือกขนาดอื่น</div>`;
   return `<div class="lines">
       <div class="line"><span>ราคาทุน/หน่วย (ไม่รวม VAT)</span><strong>฿${baht(m.price)}</strong></div>
+      <div class="line"><span>ราคาทุน/หน่วย (รวม VAT 7%)</span><strong>฿${baht(m.price*1.07)}</strong></div>
+      ${(S.disc||S.mark)?`<div class="line hl"><span>${chainLbl()} ต่อ${esc(m.l.split(' ')[0])} (ไม่รวม VAT)</span><strong>฿${baht(unitSale(m.price))}</strong></div>
+      <div class="line"><span>${chainLbl()} ต่อ${esc(m.l.split(' ')[0])} (รวม VAT 7%)</span><strong>฿${baht(unitSale(m.price)*1.07)}</strong></div>`:`<div class="line minor"><span>ใส่ % ส่วนลด และ Dealer บวก ที่ด้านบน เพื่อดูราคาต่อ${esc(m.l.split(' ')[0])}</span><strong></strong></div>`}
       <div class="line"><span>มูลค่า ${fmt(m.n,0)} หน่วย</span><strong>฿${baht(c.gross)}</strong></div>
       <div class="line"><span>ส่วนลด ${fmt(S.disc,2)}%</span><strong>−฿${baht(c.dv)}</strong></div>
-      <div class="line tot"><span>สุทธิ ไม่รวม VAT</span><strong>฿${baht(c.net)}</strong></div>
+      ${S.mark?`<div class="line"><span>สุทธิหลังลด</span><strong>฿${baht(c.net)}</strong></div>
+      <div class="line"><span>Dealer บวก ${fmt(S.mark,2)}%</span><strong>+฿${baht(c.mu)}</strong></div>`:''}
+      <div class="line tot"><span>${S.mark?'ราคาขาย Dealer ไม่รวม VAT':'สุทธิ ไม่รวม VAT'}</span><strong>฿${baht(c.sale)}</strong></div>
       <div class="line minor"><span>รวม VAT 7%</span><strong>฿${baht(c.vat)}</strong></div>
     </div>${PR_NOTE[p.id]?`<div class="note">สินค้านี้ใบราคาให้เฉพาะราคาขายทั่วไปไม่รวม VAT จึงใช้ราคานั้นแทนราคาทุน</div>`:''}`;
 }
@@ -438,6 +520,7 @@ function calc(){
     <div class="k">ผลการคำนวณ</div>
     <h2>${esc(p.name)}</h2>
     <div class="big"><span class="n">${fmt(main.n,0)}</span><span class="u">${esc(unitName)}</span></div>
+    ${bagKg(main.l)&&main.n?`<div class="pal"><b>≈ ${palTxt(main.n)}</b><small>1 พาเลท = ${PAL} ถุง</small></div>`:''}
     <div class="lines">
       <div class="line"><span>ปริมาณงาน</span><strong>${r.qtyTxt}</strong></div>
       <div class="line"><span>อัตราที่ใช้</span><strong>${r.rateTxt}</strong></div>
@@ -445,19 +528,23 @@ function calc(){
       <div class="line"><span>รวมเผื่อ ${fmt(S.waste,1)}%</span><strong>${fmt(r.total)} ${p.u}</strong></div>
     </div>
     ${r.warn?`<div class="warn">${r.warn}</div>`:''}
-    <div class="packs" role="group" aria-label="ขนาดบรรจุ">${r.packs.map((k,i)=>`<button class="pack" data-pk="${i}" aria-pressed="${i===pi}"><small>${esc(k.l)}${k.price!=null?` · ฿${baht(k.price)}`:' · ไม่มีราคา'}</small><b>${fmt(k.n,0)}</b></button>`).join('')}</div>
+    <div class="packs" role="group" aria-label="ขนาดบรรจุ">${r.packs.map((k,i)=>`<button class="pack" data-pk="${i}" aria-pressed="${i===pi}"><small>${esc(k.l)}${k.price!=null?` · ฿${baht(k.price)}${(S.disc||S.mark)?` <span class="after">→ ฿${baht(unitSale(k.price))}</span>`:''}`:' · ไม่มีราคา'}</small><b>${fmt(k.n,0)}</b></button>`).join('')}</div>
     ${r.tiers.length>1?`<div class="field"><span class="k">ราคาตามสี / รุ่น</span><div class="tiers">${r.tiers.map((t,i)=>`<button class="tier" data-ti="${i}" aria-pressed="${i===r.ti}">${esc(t.l)}</button>`).join('')}</div></div>`:''}
     ${priceLines(main,p)}
     <button class="btn" id="addBtn" ${r.total>0?'':'disabled'}>เพิ่มลงรายการวัสดุ</button>
     <div class="note">ปัดเศษขึ้นเป็นจำนวนเต็มบรรจุภัณฑ์ อ้างอิงแคตตาล็อก Weber 2026 หน้า ${p.pg}</div>`;
+  const mc=money(main);$('#mbN').textContent=fmt(main.n,0);$('#mbU').textContent=unitName;
+  $('#mbP').textContent=p.name+(bagKg(main.l)&&main.n?` · ${fmt(main.n/PAL,2)} พาเลท`:'')+(mc?` · ฿${baht(mc.sale)}`:'');
 }
+$('#mbGo').addEventListener('click',()=>$('#slip').scrollIntoView({behavior:'smooth',block:'start'}));
+try{const io=new IntersectionObserver(es=>{const v=es.some(e=>e.isIntersecting);$('#mbar').hidden=v;},{threshold:0});io.observe($('#slip'));io.observe($('section.list'));}catch(e){$('#mbar').hidden=false;}
 $('#slip').addEventListener('click',e=>{
   const k=e.target.closest('[data-pk]');
   if(k){S.pack[prod().id]=+k.dataset.pk;calc();return;}
   const tb=e.target.closest('[data-ti]');if(tb){S.tier[prod().id]=+tb.dataset.ti;calc();return;}
   if(e.target.id==='addBtn'){
     const r=compute(),p=r.p;let pi=S.pack[p.id]??0;if(pi>=r.packs.length)pi=0;const m=r.packs[pi];
-    const t=r.tiers[r.ti];S.list.push({cat:S.cat,name:p.name+(t&&t.l&&r.tiers.length>1?` (${t.l})`:''),qty:r.qtyTxt,rate:r.rateTxt,net:r.base,total:r.total,u:p.u,waste:S.waste,n:m.n,pl:m.l,price:m.price,disc:S.disc});
+    const t=r.tiers[r.ti];S.list.push({cat:S.cat,name:p.name+(t&&t.l&&r.tiers.length>1?` (${t.l})`:''),qty:r.qtyTxt,rate:r.rateTxt,net:r.base,total:r.total,u:p.u,waste:S.waste,n:m.n,pl:m.l,price:m.price,disc:S.disc,mark:S.mark});
     save();renderList();toast('เพิ่มแล้ว');
   }
 });
@@ -466,17 +553,35 @@ $('#slip').addEventListener('click',e=>{
 function renderList(){
   if(!S.list.length){$('#listBody').innerHTML=`<div class="empty">ยังไม่มีรายการ กด “เพิ่มลงรายการวัสดุ” เพื่อรวมหลายสินค้าไว้ในใบเดียว แล้วคัดลอกไปส่งต่อทาง LINE หรืออีเมล</div>`;return;}
   const cn=Object.fromEntries(CATS.map(c=>[c.id,c.name]));
-  $('#listBody').innerHTML=`<div class="tablewrap"><table><thead><tr><th>#</th><th>สินค้า</th><th>ปริมาณงาน</th><th class="r">สุทธิ</th><th class="r">รวมเผื่อ</th><th class="r">สั่ง</th><th class="r">ทุน/หน่วย</th><th class="r">สุทธิ ไม่รวม VAT</th><th></th></tr></thead><tbody>${
-    S.list.map((x,i)=>`<tr><td class="num">${i+1}</td><td><span class="tag">${cn[x.cat]}</span> ${esc(x.name)}<div class="d">${esc(x.rate)}</div></td><td>${esc(x.qty)}</td><td class="r">${fmt(x.net)} ${esc(x.u)}</td><td class="r">${fmt(x.total)} ${esc(x.u)}<div class="d">เผื่อ ${fmt(x.waste,1)}%</div></td><td class="r"><b>${fmt(x.n,0)}</b><div class="d">${esc(x.pl)}</div></td>${rowMoney(x)}<td><button class="x" data-del="${i}" aria-label="ลบรายการ ${i+1}">×</button></td></tr>`).join('')
-  }</tbody>${listFoot()}</table></div>`;
+  $('#listBody').innerHTML=`<div class="tablewrap"><table><thead><tr><th>#</th><th>สินค้า</th><th>ปริมาณงาน</th><th class="r">สุทธิ</th><th class="r">รวมเผื่อ</th><th class="r">สั่ง</th><th class="r">ทุน / หลังลด ต่อหน่วย</th><th class="r">สุทธิ ไม่รวม VAT</th><th></th></tr></thead><tbody>${
+    S.list.map((x,i)=>`<tr><td class="num">${i+1}</td><td><span class="tag">${cn[x.cat]}</span> ${esc(x.name)}<div class="d">${esc(x.rate)}</div></td><td>${esc(x.qty)}</td><td class="r">${fmt(x.net)} ${esc(x.u)}</td><td class="r">${fmt(x.total)} ${esc(x.u)}<div class="d">เผื่อ ${fmt(x.waste,1)}%</div></td><td class="r"><b>${fmt(x.n,0)}</b><div class="d">${esc(x.pl)}</div>${bagKg(x.pl)?`<div class="d">≈ ${fmt(x.n/PAL,2)} พาเลท</div>`:''}</td>${rowMoney(x)}<td><button class="x" data-del="${i}" aria-label="ลบรายการ ${i+1}">×</button></td></tr>`).join('')
+  }</tbody>${listFoot()}</table></div>${mobileList(cn)}`;
 }
-function itemMoney(x){if(x.price==null)return null;const g=x.n*x.price,d=g*(x.disc||0)/100;return {g,d,net:g-d};}
+function mobileList(cn){
+  const t=listTotals();
+  return `<div class="mlist">${S.list.map((x,i)=>{const c=itemMoney(x);const ap=x.price!=null?x.price*(1-(x.disc||0)/100)*(1+(x.mark||0)/100):null;
+    return `<div class="mi"><div class="mi-h"><div><span class="tag">${cn[x.cat]}</span> <b>${i+1}. ${esc(x.name)}</b></div><button class="x" data-del="${i}" aria-label="ลบรายการ ${i+1}">×</button></div>
+    <div class="kv"><span>งาน</span><strong>${esc(x.qty)}</strong></div>
+    <div class="kv"><span>รวมเผื่อ ${fmt(x.waste,1)}%</span><strong>${fmt(x.total)} ${esc(x.u)}</strong></div>
+    <div class="kv big2"><span>สั่ง</span><strong>${fmt(x.n,0)} × ${esc(x.pl)}</strong></div>${bagKg(x.pl)?`<div class="kv"><span>พาเลท</span><strong>${palTxt(x.n)}</strong></div>`:''}
+    ${c?`<div class="kv"><span>ทุน${(x.disc||x.mark)?` ${baht(x.price)}${x.disc?` −${fmt(x.disc,2)}%`:''}${x.mark?` +${fmt(x.mark,2)}%`:''}`:''}</span><strong>${baht(ap)} /หน่วย</strong></div>
+    <div class="kv big2"><span>สุทธิ ไม่รวม VAT</span><strong>฿${baht(c.net)}</strong></div>`:`<div class="kv"><span>ราคา</span><strong>ไม่มีราคา</strong></div>`}</div>`}).join('')}
+    <div class="msum">${palSum()?`<div class="kv big2"><span>รวมพาเลท (${fmt(palSum(),0)} ถุง)</span><strong>${palTxt(palSum())}</strong></div>`:''}${t.d?`<div class="kv"><span>ส่วนลดรวม</span><strong>−${baht(t.d)}</strong></div>`:''}${t.mu?`<div class="kv"><span>Dealer บวกรวม</span><strong>+${baht(t.mu)}</strong></div>`:''}
+    <div class="kv big2"><span>สุทธิ ไม่รวม VAT</span><strong>฿${baht(t.net)}</strong></div>
+    <div class="kv"><span>VAT 7%</span><strong>${baht(t.vat)}</strong></div>
+    <div class="kv big2"><span>รวม VAT</span><strong>฿${baht(t.net+t.vat)}</strong></div>${t.miss?`<div class="kv"><span>ไม่รวม ${t.miss} รายการที่ไม่มีราคา</span><strong></strong></div>`:''}</div></div>`;
+}
+function itemMoney(x){if(x.price==null)return null;const g=x.n*x.price,d=g*(x.disc||0)/100,n=g-d,mu=n*(x.mark||0)/100;return {g,d,mu,net:n+mu};}
 function rowMoney(x){const c=itemMoney(x);if(!c)return `<td class="r d">–</td><td class="r d">ไม่มีราคา</td>`;
-  return `<td class="r">${baht(x.price)}</td><td class="r"><b>${baht(c.net)}</b>${x.disc?`<div class="d">ลด ${fmt(x.disc,2)}% (−${baht(c.d)})</div>`:''}</td>`;}
-function listTotals(){let g=0,d=0,miss=0;S.list.forEach(x=>{const c=itemMoney(x);if(c){g+=c.g;d+=c.d}else miss++;});return {g,d,net:g-d,vat:(g-d)*0.07,miss};}
+  const ap=x.price*(1-(x.disc||0)/100)*(1+(x.mark||0)/100);
+  return `<td class="r">${(x.disc||x.mark)?`<div class="d">ทุน ${baht(x.price)}</div><div class="after">${x.mark?'ขาย':'หลังลด'} ${baht(ap)}</div><div class="d">รวม VAT ${baht(ap*1.07)}</div>`:`${baht(x.price)}<div class="d">รวม VAT ${baht(x.price*1.07)}</div>`}</td><td class="r"><b>${baht(c.net)}</b>${x.disc?`<div class="d">ลด ${fmt(x.disc,2)}% (−${baht(c.d)})</div>`:''}${x.mark?`<div class="d">Dealer +${fmt(x.mark,2)}% (+${baht(c.mu)})</div>`:''}</td>`;}
+const palSum=()=>S.list.reduce((a,x)=>a+(bagKg(x.pl)?x.n:0),0);
+function listTotals(){let g=0,d=0,mu=0,miss=0;S.list.forEach(x=>{const c=itemMoney(x);if(c){g+=c.g;d+=c.d;mu+=c.mu}else miss++;});return {g,d,mu,net:g-d+mu,vat:(g-d+mu)*0.07,miss};}
 function listFoot(){const t=listTotals();
-  return `<tfoot><tr><td></td><td colspan="6">มูลค่าก่อนส่วนลด${t.miss?` <span class="d">(ไม่รวม ${t.miss} รายการที่ไม่มีราคา)</span>`:''}</td><td class="r">${baht(t.g)}</td><td></td></tr>
+  const ps=palSum();
+  return `<tfoot>${ps?`<tr><td></td><td colspan="6"><b>รวมพาเลท</b> <span class="d">(ถุง 20 กก. ขึ้นไป ${fmt(ps,0)} ถุง · 1 พาเลท = ${PAL} ถุง)</span></td><td class="r"><b>${palTxt(ps)}</b></td><td></td></tr>`:''}<tr><td></td><td colspan="6">มูลค่าก่อนส่วนลด${t.miss?` <span class="d">(ไม่รวม ${t.miss} รายการที่ไม่มีราคา)</span>`:''}</td><td class="r">${baht(t.g)}</td><td></td></tr>
   <tr><td></td><td colspan="6">ส่วนลดรวม</td><td class="r">−${baht(t.d)}</td><td></td></tr>
+  ${t.mu?`<tr><td></td><td colspan="6">Dealer บวกรวม</td><td class="r">+${baht(t.mu)}</td><td></td></tr>`:''}
   <tr><td></td><td colspan="6">สุทธิ ไม่รวม VAT</td><td class="r">${baht(t.net)}</td><td></td></tr>
   <tr><td></td><td colspan="6">VAT 7% / รวม VAT</td><td class="r">${baht(t.vat)}<div class="d">${baht(t.net+t.vat)}</div></td><td></td></tr></tfoot>`;}
 $('#listBody').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){S.list.splice(+d.dataset.del,1);save();renderList();}});
@@ -488,7 +593,7 @@ $('#clearBtn').addEventListener('click',()=>{
 });
 function listText(){
   const cn=Object.fromEntries(CATS.map(c=>[c.id,c.name]));
-  return ['รายการวัสดุ Weber (ประมาณการ)'].concat(S.list.map((x,i)=>`${i+1}. [${cn[x.cat]}] ${x.name}\n   งาน ${x.qty} | สุทธิ ${fmt(x.net)} ${x.u} | เผื่อ ${fmt(x.waste,1)}% = ${fmt(x.total)} ${x.u}\n   สั่ง ${fmt(x.n,0)} × ${x.pl}`+(x.price!=null?`\n   ทุน ${baht(x.price)} × ${fmt(x.n,0)} = ${baht(x.n*x.price)}${x.disc?` ลด ${fmt(x.disc,2)}% = ${baht(itemMoney(x).net)}`:''} บาท (ไม่รวม VAT)`:''))).concat((()=>{const t=listTotals();return ['',`รวมสุทธิ ไม่รวม VAT ${baht(t.net)} บาท`,`VAT 7% ${baht(t.vat)} บาท · รวม VAT ${baht(t.net+t.vat)} บาท`];})()).join('\n');
+  return ['รายการวัสดุ Weber (ประมาณการ)'].concat(S.list.map((x,i)=>`${i+1}. [${cn[x.cat]}] ${x.name}\n   งาน ${x.qty} | สุทธิ ${fmt(x.net)} ${x.u} | เผื่อ ${fmt(x.waste,1)}% = ${fmt(x.total)} ${x.u}\n   สั่ง ${fmt(x.n,0)} × ${x.pl}${bagKg(x.pl)?` ≈ ${palTxt(x.n)}`:''}`+(x.price!=null?`\n   ทุน/หน่วย ${baht(x.price)} (รวม VAT ${baht(x.price*1.07)})${(x.disc||x.mark)?`\n   ${baht(x.price)}${x.disc?`-${fmt(x.disc,2)}%`:''}${x.mark?`+${fmt(x.mark,2)}%`:''} = ${baht(x.price*(1-(x.disc||0)/100)*(1+(x.mark||0)/100))} บาท/หน่วย (รวม VAT ${baht(x.price*(1-(x.disc||0)/100)*(1+(x.mark||0)/100)*1.07)})`:''}\n   ทุน ${baht(x.price)} × ${fmt(x.n,0)} = ${baht(x.n*x.price)}${(x.disc||x.mark)?` → สุทธิ ${baht(itemMoney(x).net)}`:''} บาท (ไม่รวม VAT)`:''))).concat((()=>{const t=listTotals(),ps=palSum();return ['',...(ps?[`รวม ${fmt(ps,0)} ถุง ≈ ${palTxt(ps)} (1 พาเลท = ${PAL} ถุง)`]:[]),`รวมสุทธิ ไม่รวม VAT ${baht(t.net)} บาท`,`VAT 7% ${baht(t.vat)} บาท · รวม VAT ${baht(t.net+t.vat)} บาท`];})()).join('\n');
 }
 $('#copyBtn').addEventListener('click',()=>{
   if(!S.list.length){toast('ยังไม่มีรายการ');return;}
